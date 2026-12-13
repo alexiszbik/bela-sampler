@@ -42,7 +42,7 @@ bool ProgramBank::load(const std::string& programFolder,
 
 	ProgramMap programMap;
 	ProgramMapJson programMapJson;
-	const std::string mapPath = joinPath(programFolder, "program_map.json");
+	const std::string mapPath = joinPath(programFolder, ProgramMapJson::kMapFilename);
 	if(!programMapJson.parseFile(mapPath, programMap)) {
 		return false;
 	}
