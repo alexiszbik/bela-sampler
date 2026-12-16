@@ -6,7 +6,8 @@
         {
           "sample": "loveriot/lr_kick.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "kick"
         }
       ]
     },
@@ -16,7 +17,8 @@
         {
           "sample": "loveriot/lr_snare.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "snare"
         }
       ]
     },
@@ -26,7 +28,8 @@
         {
           "sample": "loveriot/lr_rim.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -8.0,
+          "bus": "snare"
         }
       ]
     },
@@ -36,7 +39,8 @@
         {
           "sample": "loveriot/lr_clap.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "snare"
         }
       ]
     },
@@ -46,7 +50,8 @@
         {
           "sample": "loveriot/lr_chat.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "hats"
         }
       ]
     },
@@ -56,7 +61,8 @@
         {
           "sample": "loveriot/lr_ppKingA.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "hats"
         }
       ]
     },
@@ -66,7 +72,8 @@
         {
           "sample": "loveriot/lr_ppKingB.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "hats"
         }
       ]
     },
@@ -76,7 +83,8 @@
         {
           "sample": "loveriot/lr_ppKingC.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "hats"
         }
       ]
     },
@@ -86,7 +94,8 @@
         {
           "sample": "loveriot/lr_stick.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "toms"
         }
       ]
     },
@@ -96,7 +105,8 @@
         {
           "sample": "loveriot/lr_bongoHi.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -5.0,
+          "bus": "toms"
         }
       ]
     },
@@ -106,7 +116,8 @@
         {
           "sample": "loveriot/lr_bongoLow.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -5.0,
+          "bus": "toms"
         }
       ]
     },
@@ -146,7 +157,8 @@
         {
           "sample": "loveriot/lr_topA.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "hats"
         }
       ]
     },
@@ -166,7 +178,7 @@
         {
           "sample": "loveriot/lr_cutted.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -11.0
         }
       ]
     },
@@ -176,7 +188,8 @@
         {
           "sample": "loveriot/lr_disco.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -3.0,
+          "bus": "sample"
         }
       ]
     },
@@ -186,7 +199,8 @@
         {
           "sample": "loveriot/lr_strng.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -3.0,
+          "bus": "sample"
         }
       ]
     },
@@ -196,7 +210,7 @@
         {
           "sample": "loveriot/lr_discoDrStereo.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -5.0
         }
       ]
     },
@@ -206,7 +220,8 @@
         {
           "sample": "loveriot/lr_flangerRise.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "hats"
         }
       ]
     },
@@ -246,7 +261,7 @@
         {
           "sample": "loveriot/lr_loopTriangle.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -12.0
         }
       ]
     },
@@ -256,7 +271,7 @@
         {
           "sample": "loveriot/lr_modSeq.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -9.0
         }
       ]
     },
@@ -276,7 +291,8 @@
         {
           "sample": "loveriot/lr_riser2.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "hats"
         }
       ]
     },
@@ -286,7 +302,7 @@
         {
           "sample": "loveriot/lr_cyril.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": 3.0
         }
       ]
     }
