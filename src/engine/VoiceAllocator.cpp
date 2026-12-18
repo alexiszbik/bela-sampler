@@ -1,5 +1,7 @@
 #include "VoiceAllocator.h"
 
+#include <algorithm>
+
 void VoiceAllocator::init(SamplePlayerPool* pool) {
 	playerPool = pool;
 }
@@ -176,6 +178,25 @@ void VoiceAllocator::stopMuteGroupExceptNote(MuteGroup group, int midiNote) {
 
 		playerPool->stop(&voice);
 		voice.clearVoiceBinding();
+	}
+}
+
+void VoiceAllocator::stopNotes(const std::vector<int>& notesToStop) {
+	if(playerPool == nullptr) {
+		return;
+	}
+
+	for(SamplerVoice& voice : *playerPool) {
+		if(!voice.getIsPlaying()
+			|| std::find(notesToStop.begin(), notesToStop.end(), voice.getPlayingNote()) == notesToStop.end()) {
+			continue;
+		}
+
+		playerPool->stop(&voice);
+
+		if(!voice.getVoiceBinding().isMonoOwner) {
+			voice.clearVoiceBinding();
+		}
 	}
 }
 

@@ -34,6 +34,7 @@ struct ProgramSlotDesc {
 	MixBusIndex bus = kBusMaster;
 	SlotDispatch dispatch = SlotDispatch::Front;
 	DispatchGroup dispatchGroup = DispatchGroup::None;
+	std::vector<int> notesToStop;
 	int refPc = -1;
 	int refMidiNote = 0;
 
@@ -60,6 +61,7 @@ public:
 	static constexpr const char* kDispatchRandom = "random";
 	static constexpr const char* kDispatchForward = "forward";
 	static constexpr const char* kDispatchBackward = "backward";
+	static constexpr const char* kNotesToStop = "notesToStop";
 	static constexpr const char* kRefPc = "refPc";
 	static constexpr const char* kRefMidiNote = "refMidiNote";
 
@@ -81,6 +83,7 @@ private:
 	bool parseReversed(bool& reversed);
 	bool parseBus(MixBusIndex& bus);
 	bool parseDispatch(SlotDispatch& dispatch);
+	bool parseNotesToStop(std::vector<int>& notesToStop);
 
 	void skipSpace();
 	bool matchLiteral(char expected);

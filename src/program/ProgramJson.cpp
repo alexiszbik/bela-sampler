@@ -297,6 +297,35 @@ bool ProgramJson::parseReversed(bool& reversed) {
 	return true;
 }
 
+bool ProgramJson::parseNotesToStop(std::vector<int>& notesToStop) {
+	notesToStop.clear();
+
+	if(!matchLiteral('[')) {
+		return false;
+	}
+
+	while(*cursor != '\0') {
+		skipSpace();
+		if(*cursor == ']') {
+			++cursor;
+			return true;
+		}
+
+		int note = 0;
+		if(!parseInt(note) || note < 0 || note > 127) {
+			return false;
+		}
+		notesToStop.push_back(note);
+
+		skipSpace();
+		if(*cursor == ',') {
+			++cursor;
+		}
+	}
+
+	return false;
+}
+
 bool ProgramJson::parseDispatch(SlotDispatch& dispatch) {
 	std::string dispatchName;
 	if(!parseQuotedString(dispatchName)) {
@@ -425,6 +454,10 @@ bool ProgramJson::parseLayerObject(ProgramSlotDesc& slot) {
 			if(!matchLiteral(':') || !parseDispatchGroup(slot.dispatchGroup)) {
 				return false;
 			}
+		} else if(matchKey(kNotesToStop)) {
+			if(!matchLiteral(':') || !parseNotesToStop(slot.notesToStop)) {
+				return false;
+			}
 		} else if(matchKey(kRefPc)) {
 			if(!matchLiteral(':') || !parseInt(slot.refPc)) {
 				return false;
@@ -452,7 +485,7 @@ bool ProgramJson::parseLayerObject(ProgramSlotDesc& slot) {
 		return slot.refPc >= 0 && slot.refMidiNote >= 0 && slot.refMidiNote <= 127;
 	}
 
-	return hasSample || hasMuteGroup;
+	return hasSample || hasMuteGroup || !slot.notesToStop.empty();
 }
 
 bool ProgramJson::parseLayersArray(std::vector<ProgramSlotDesc>& layers) {

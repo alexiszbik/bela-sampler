@@ -10,7 +10,7 @@ void ProgramEditorBank::appendNonRefLayer(const ProgramSlotDesc& desc, std::vect
 		return;
 	}
 
-	if(!desc.sample.empty() || desc.muteGroup != MuteGroup::None) {
+	if(!desc.sample.empty() || desc.muteGroup != MuteGroup::None || !desc.notesToStop.empty()) {
 		out.push_back(desc);
 	}
 }

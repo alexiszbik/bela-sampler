@@ -15,6 +15,7 @@ public:
 
 	bool getIsPlaying() const { return player.getIsPlaying(); }
 	MixBusIndex getBusIndex() const { return busIndex; }
+	int getPlayingNote() const { return playingNote; }
 
 	void setVoiceBinding(const VoiceBinding& binding);
 	void clearVoiceBinding();
@@ -31,6 +32,7 @@ private:
 	SamplePlayer player;
 	VoiceBinding voiceBinding;
 	MixBusIndex busIndex = kBusMaster;
+	int playingNote = -1;
 
 	static constexpr size_t kMaxChannels = 2;
 	float gain = 1.f;

@@ -47,6 +47,8 @@ public:
 		SlotDispatch dispatch = SlotDispatch::Front;
 		DispatchGroup dispatchGroup = DispatchGroup::None;
 		mutable QuadDispatch localDispatchState;
+		// Notes whose playing voices are stopped when this slot is triggered.
+		std::vector<int> notesToStop;
 
 		bool isMuteOnly() const { return sample == nullptr; }
 	};

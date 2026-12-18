@@ -26,6 +26,7 @@ td input:hover, td select:hover { border-color: var(--line); }
 td select option { background: #2a2d31; }
 td .num { width: 52px; }
 td .sample { width: 100%; min-width: 220px; }
+td .notesToStop { width: 90px; }
 td .default { color: #6b7078; }
 td .missing { color: var(--bad); }
 td.note { color: var(--dim); width: 32px; }

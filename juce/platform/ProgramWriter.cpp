@@ -102,6 +102,13 @@ std::unique_ptr<juce::DynamicObject> layerToObject(const ProgramSlotDesc& layer)
 	if(layer.dispatchGroup != DispatchGroup::None) {
 		obj->setProperty("dispatchGroup", juce::String(dispatchGroupToString(layer.dispatchGroup)));
 	}
+	if(!layer.notesToStop.empty()) {
+		juce::Array<juce::var> notes;
+		for(int note : layer.notesToStop) {
+			notes.add(note);
+		}
+		obj->setProperty(ProgramJson::kNotesToStop, notes);
+	}
 
 	return obj;
 }

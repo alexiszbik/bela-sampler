@@ -1,6 +1,6 @@
 import { parseWav, writeWav } from './wav.js';
 import { clampEdit, defaultEdit, findSound, gainToDb, isIdentity, normalizeGain, renderEdit } from './edit.js';
-import { fromJson, isRef, newLayer, noteName, options, resolveLayer, sortByNote, toJsonText, validate } from './model.js';
+import { fromJson, isRef, newLayer, noteName, options, parseNotesToStop, resolveLayer, sortByNote, toJsonText, validate } from './model.js';
 import * as player from './player.js';
 import { Waveform } from './waveform.js';
 
@@ -261,14 +261,14 @@ function buildRow(layer) {
 
 	if (isRef(layer)) {
 		const td = cell(null, 'ref');
-		td.colSpan = 12;
+		td.colSpan = 13;
 		const target = element('span');
 		const showTarget = () => { target.textContent = ` ${resolveLayer(layer, programs)?.sample ?? 'introuvable'}`; };
 		const config = { min: 0, max: 127, step: 1, digits: 0, onSet: showTarget, done: () => select(layer, false) };
 		td.append('Réf. programme ', number('refPc', config), ' note ', number('refMidiNote', config), target);
 		showTarget();
 	} else {
-		const sample = element('input', { className: 'sample', value: layer.sample, placeholder: '(aucun : mute seulement)', spellcheck: false });
+		const sample = element('input', { className: 'sample', value: layer.sample, placeholder: '(aucun : mute ou stop seulement)', spellcheck: false });
 		sample.setAttribute('list', 'samples');
 		const mark = () => sample.classList.toggle('missing', layer.sample !== '' && !samplePaths.includes(layer.sample));
 		sample.addEventListener('change', () => {
@@ -284,6 +284,16 @@ function buildRow(layer) {
 		cell(number('pitch', { min: -48, max: 48, step: 1, fine: 0.1 }));
 		cell(number('pan', { min: -100, max: 100, step: 5, fine: 1 }));
 		cell(choice('muteGroup', options.group));
+		const notesToStop = element('input', {
+			className: 'notesToStop', value: layer.notesToStop.join(', '), placeholder: '–', spellcheck: false,
+			title: 'Notes MIDI arrêtées quand cette note est jouée, par exemple : 40, 41, 42',
+		});
+		notesToStop.addEventListener('change', () => {
+			const notes = parseNotesToStop(notesToStop.value);
+			if (notes.join() !== layer.notesToStop.join()) change(null, () => { layer.notesToStop = notes; });
+			notesToStop.value = notes.join(', ');
+		});
+		cell(notesToStop);
 		cell(choice('dispatch', options.dispatch));
 		cell(choice('dispatchGroup', options.group));
 		const reversed = element('input', { type: 'checkbox', checked: Boolean(layer.reversed) });

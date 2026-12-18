@@ -20,6 +20,7 @@ void SamplerVoice::playOn(Program::Slot& slot, int velocity, size_t busChannelCo
 	gain = velocityGain * velocityGain * dBtoRMS(slot.volumeDb);
 
 	busIndex = slot.bus;
+	playingNote = slot.midiNote;
 	dispatch = slot.dispatch;
 	isMonoSample = slot.sample->getChannelCount() <= 1;
 	resolveDispatch(slot, busChannelCount, dispatchState);
@@ -48,6 +49,7 @@ void SamplerVoice::playOn(Program::Slot& slot, int velocity, size_t busChannelCo
 
 void SamplerVoice::stop() {
 	player.stop();
+	playingNote = -1;
 	clearActiveSlot();
 }
 

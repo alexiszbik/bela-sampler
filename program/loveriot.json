@@ -321,8 +321,7 @@
       "layers": [
         {
           "mode": "mono",
-          "muteGroup": "A",
-          "dispatchGroup": "A"
+          "notesToStop": [52, 60, 72, 80]
         }
       ]
     }

@@ -11,6 +11,7 @@ public:
 	SamplerVoice* acquire(const Program::Slot& slot);
 	void releaseGate(const Program::Slot& slot);
 	void stopMuteGroupExceptNote(MuteGroup group, int midiNote);
+	void stopNotes(const std::vector<int>& notesToStop);
 
 private:
 	void releaseFinishedVoices();

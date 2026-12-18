@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseWav, writeWav } from './public/wav.js';
 import { clampEdit, defaultEdit, findSound, renderEdit, renderGranular } from './public/edit.js';
-import { fromJson, toJsonText, validate } from './public/model.js';
+import { fromJson, parseNotesToStop, toJsonText, validate } from './public/model.js';
 
 const programDir = new URL('../program/', import.meta.url);
 
@@ -15,6 +15,17 @@ test('programs are rewritten byte for byte', () => {
 		assert.equal(validate(layers), null);
 		assert.equal(toJsonText(layers), text, name);
 	}
+});
+
+test('stop lists are kept, also on a layer without sample', () => {
+	const slots = [{ midiNote: 36, layers: [{ mode: 'poly', notesToStop: [40, 41] }, { sample: 'a.wav', mode: 'mono' }] }];
+	const layers = fromJson({ slots });
+	assert.equal(validate(layers), null);
+	assert.deepEqual(layers[1].notesToStop, []);
+	assert.match(toJsonText(layers), /"notesToStop": \[40, 41\]/);
+	assert.deepEqual(JSON.parse(toJsonText(layers)).slots, slots);
+	assert.deepEqual(parseNotesToStop('41, 40 41 x 200'), [40, 41]);
+	assert.match(validate(fromJson({ slots: [{ midiNote: 36, layers: [{ mode: 'poly' }] }] })), /stop/);
 });
 
 test('WAV round trip is lossless', () => {

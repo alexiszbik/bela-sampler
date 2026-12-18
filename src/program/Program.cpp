@@ -91,7 +91,9 @@ void Program::addSlot(const ProgramSlotDesc& desc, const Sample* sample) {
 		desc.bus,
 		desc.pan,
 		desc.dispatch,
-		desc.dispatchGroup
+		desc.dispatchGroup,
+		QuadDispatch{},
+		desc.notesToStop
 	});
 }
 
@@ -112,6 +114,7 @@ void Program::cloneSlotFrom(const Slot& source, int localMidiNote) {
 	cloned.dispatch = source.dispatch;
 	cloned.dispatchGroup = source.dispatchGroup;
 	cloned.localDispatchState = QuadDispatch{};
+	cloned.notesToStop = source.notesToStop;
 	slots.push_back(cloned);
 }
 
@@ -198,7 +201,7 @@ bool Program::loadFromFile(const std::string& filepath, const std::vector<Sample
 		const char* groupName = muteGroupName(slotDesc.muteGroup);
 
 		if(slotDesc.sample.empty()) {
-			if(slotDesc.muteGroup == MuteGroup::None) {
+			if(slotDesc.muteGroup == MuteGroup::None && slotDesc.notesToStop.empty()) {
 				SAMPLER_LOG("Program: slot note=%d missing sample\n", slotDesc.midiNote);
 				continue;
 			}
@@ -207,7 +210,7 @@ bool Program::loadFromFile(const std::string& filepath, const std::vector<Sample
 			SAMPLER_LOG("Program slot: id=%zu note=%d mute-only muteGroup=%s bus=%s\n",
 				slots.back().id,
 				slotDesc.midiNote,
-				groupName,
+				groupName != nullptr ? groupName : "-",
 				mixBusNickname(slotDesc.bus));
 			continue;
 		}

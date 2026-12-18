@@ -10,6 +10,10 @@ void SamplerEngine::init(ProgramBank* inProgramBank, double sampleRate, size_t p
 }
 
 void SamplerEngine::triggerSlot(Program::Slot& slot, int velocity) {
+	if(!slot.notesToStop.empty()) {
+		voiceAllocator.stopNotes(slot.notesToStop);
+	}
+
 	if(slot.isMuteOnly()) {
 		voiceAllocator.stopMuteGroupExceptNote(slot.muteGroup, slot.midiNote);
 		return;
