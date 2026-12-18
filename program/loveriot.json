@@ -305,6 +305,26 @@
           "volume": 3.0
         }
       ]
+    },
+    {
+      "midiNote": 86,
+      "layers": [
+        {
+          "sample": "loveriot/lr_doorSlam.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 87,
+      "layers": [
+        {
+          "mode": "mono",
+          "muteGroup": "A",
+          "dispatchGroup": "A"
+        }
+      ]
     }
   ]
 }

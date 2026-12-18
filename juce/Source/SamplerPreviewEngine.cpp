@@ -117,3 +117,9 @@ void SamplerPreviewEngine::mixInto(float* const* output, int numChannels, int nu
 		}
 	}
 }
+
+void SamplerPreviewEngine::invalidateCachedSample(const std::string& relativePath) {
+	if(loadedSamplePath == relativePath) {
+		loadedSamplePath.clear();
+	}
+}

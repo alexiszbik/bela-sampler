@@ -1,6 +1,7 @@
 #include "ProgramGridComponent.h"
 
 #include "MixBusNames.h"
+#include "SampleEditActionsPopup.h"
 #include "SamplerDesktopPaths.h"
 #include "SamplerOptions.h"
 
@@ -566,22 +567,52 @@ void ProgramGridComponent::setupDeleteButton(RowComponents& row, size_t rowIndex
 	addRowWidget(*row.deleteButton);
 }
 
+bool ProgramGridComponent::resolveRowSamplePath(size_t rowIndex, std::string& samplePath) const {
+	if(rowIndex >= slots.size()) {
+		return false;
+	}
+
+	if(slots[rowIndex].isSlotRef()) {
+		ProgramSlotDesc previewLayer;
+		if(!playableRefLayer(rowIndex, previewLayer) || previewLayer.sample.empty()) {
+			return false;
+		}
+
+		samplePath = previewLayer.sample;
+		return true;
+	}
+
+	if(slots[rowIndex].sample.empty()) {
+		return false;
+	}
+
+	samplePath = slots[rowIndex].sample;
+	return true;
+}
+
+void ProgramGridComponent::openSampleEditPopup(size_t rowIndex, juce::Component& anchor) {
+	std::string samplePath;
+	if(!resolveRowSamplePath(rowIndex, samplePath)) {
+		return;
+	}
+
+	const juce::File sampleFile = juce::File(SamplerDesktopPaths::getSamplesFolder()).getChildFile(samplePath);
+	if(!sampleFile.existsAsFile()) {
+		return;
+	}
+
+	auto popup = std::make_unique<SampleEditActionsPopup>(sampleFile, [this, samplePath] {
+		previewPlayer.invalidateCachedSample(samplePath);
+	});
+
+	juce::CallOutBox::launchAsynchronously(std::move(popup), anchor.getScreenBounds(), nullptr);
+}
+
 void ProgramGridComponent::setupShowButton(RowComponents& row, size_t rowIndex) {
 	row.showButton = std::make_unique<juce::TextButton>("Show");
 	row.showButton->onClick = [this, rowIndex] {
 		std::string samplePath;
-		if(slots[rowIndex].isSlotRef()) {
-			ProgramSlotDesc previewLayer;
-			if(!playableRefLayer(rowIndex, previewLayer)) {
-				return;
-			}
-
-			samplePath = previewLayer.sample;
-		} else {
-			samplePath = slots[rowIndex].sample;
-		}
-
-		if(samplePath.empty()) {
+		if(!resolveRowSamplePath(rowIndex, samplePath)) {
 			return;
 		}
 
@@ -595,6 +626,14 @@ void ProgramGridComponent::setupShowButton(RowComponents& row, size_t rowIndex) 
 		sampleFile.revealToUser();
 	};
 	addRowWidget(*row.showButton);
+}
+
+void ProgramGridComponent::setupEditButton(RowComponents& row, size_t rowIndex) {
+	row.editButton = std::make_unique<juce::TextButton>("Edit");
+	row.editButton->onClick = [this, rowIndex, editPtr = row.editButton.get()] {
+		openSampleEditPopup(rowIndex, *editPtr);
+	};
+	addRowWidget(*row.editButton);
 }
 
 void ProgramGridComponent::setupPlayButton(RowComponents& row, size_t rowIndex) {
@@ -640,6 +679,7 @@ ProgramGridComponent::RowComponents ProgramGridComponent::buildRow(size_t rowInd
 	setupGranularSpeedLabel(row, rowIndex);
 	setupDeleteButton(row, rowIndex);
 	setupShowButton(row, rowIndex);
+	setupEditButton(row, rowIndex);
 	setupPlayButton(row, rowIndex);
 	collectRowCells(row);
 	return row;
@@ -749,6 +789,7 @@ void ProgramGridComponent::collectRowCells(RowComponents& row) {
 		{row.granularSpeedLabel.get(), kColGranular},
 		{row.deleteButton.get(), kColDelete},
 		{row.showButton.get(), kColShow},
+		{row.editButton.get(), kColEdit},
 	};
 }
 
@@ -818,6 +859,9 @@ void ProgramGridComponent::applyRowAppearance(size_t rowIndex) {
 	const RowComponents& row = rows[rowIndex];
 
 	const bool isRef = rowIndex < slots.size() && slots[rowIndex].isSlotRef();
+	std::string editableSamplePath;
+	const bool hasEditableSample = resolveRowSamplePath(rowIndex, editableSamplePath)
+		&& samplePathExists(editableSamplePath);
 
 	for(const RowComponents::Cell& cell : row.cells) {
 		applyComponentRowColour(cell.component, background);
@@ -839,13 +883,15 @@ void ProgramGridComponent::applyRowAppearance(size_t rowIndex) {
 				|| cell.component == row.noteLabel.get()
 				|| cell.component == row.playButton.get()
 				|| cell.component == row.deleteButton.get()
-				|| (cell.component == row.showButton.get() && canShowSample);
+				|| (cell.component == row.showButton.get() && canShowSample)
+				|| (cell.component == row.editButton.get() && canShowSample && hasEditableSample);
 
 			cell.component->setEnabled(enable);
 		} else if(isRefControl) {
 			cell.component->setEnabled(cell.component == row.refPcCombo.get());
 		} else {
-			cell.component->setEnabled(true);
+			const bool enable = cell.component != row.editButton.get() || hasEditableSample;
+			cell.component->setEnabled(enable);
 		}
 	}
 
@@ -912,7 +958,8 @@ void ProgramGridComponent::paint(juce::Graphics& g) {
 		"Play",
 		"Gran",
 		"",
-		"Show"
+		"Show",
+		"Edit"
 	};
 	for(int col = 0; col < kColumnCount; ++col) {
 		g.drawText(headers[col], columnX(col) + 4, 0, columnWidth(col) - 8, kHeaderHeight, juce::Justification::left);
@@ -966,6 +1013,7 @@ int ProgramGridComponent::columnWidth(int col) const {
 		case kColGranular: return 50;
 		case kColDelete: return 30;
 		case kColShow: return 44;
+		case kColEdit: return 44;
 		default: return 50;
 	}
 }

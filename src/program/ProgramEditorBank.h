@@ -13,6 +13,9 @@ class ProgramEditorBank
 public:
 	bool loadFromMap(const std::string& programFolder, const ProgramMap& programMap);
 	void reloadFromDisk();
+	void addProgram(const ProgramMapEntry& entry, std::vector<ProgramSlotDesc> slots);
+	bool renameProgram(const std::string& oldFile, const std::string& newFile);
+	int nextFreePc() const;
 
 	std::vector<ProgramSlotDesc>& slotsForFile(const std::string& file);
 	const std::vector<ProgramSlotDesc>& slotsForFile(const std::string& file) const;

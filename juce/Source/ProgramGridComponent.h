@@ -48,6 +48,7 @@ private:
 		kColGranular,
 		kColDelete,
 		kColShow,
+		kColEdit,
 		kColCount
 	};
 
@@ -70,6 +71,7 @@ private:
 		std::unique_ptr<juce::Label> granularSpeedLabel;
 		std::unique_ptr<juce::TextButton> deleteButton;
 		std::unique_ptr<juce::TextButton> showButton;
+		std::unique_ptr<juce::TextButton> editButton;
 		std::unique_ptr<juce::TextButton> playButton;
 
 		struct Cell {
@@ -107,7 +109,10 @@ private:
 	void setupGranularSpeedLabel(RowComponents& row, size_t rowIndex);
 	void setupDeleteButton(RowComponents& row, size_t rowIndex);
 	void setupShowButton(RowComponents& row, size_t rowIndex);
+	void setupEditButton(RowComponents& row, size_t rowIndex);
 	void setupPlayButton(RowComponents& row, size_t rowIndex);
+	bool resolveRowSamplePath(size_t rowIndex, std::string& samplePath) const;
+	void openSampleEditPopup(size_t rowIndex, juce::Component& anchor);
 	static int modeToIndex(ProgramSlotMode mode);
 	static ProgramSlotMode indexToMode(int index);
 	static int playModeToIndex(ProgramSlotPlayMode mode);

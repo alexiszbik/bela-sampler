@@ -33,6 +33,10 @@ private:
 	void reloadAllPrograms();
 	void exportSamplesHeader();
 	void addSampleWithDialog();
+	void createProgramWithDialog();
+	void renameProgramWithDialog();
+	void populateProgramSelector();
+	void selectProgramFile(const std::string& file);
 	void markDirty();
 
 	std::string programFolder;
@@ -44,6 +48,8 @@ private:
 	juce::TextButton addLayerButton {"+ Layer"};
 	juce::TextButton addSampleButton {"+ Sample"};
 	juce::TextButton exportHeaderButton {"Export .h"};
+	juce::TextButton createProgramButton {"Create program"};
+	juce::TextButton renameProgramButton {"Rename program"};
 
 	juce::Viewport viewport;
 	juce::Component contentContainer;
@@ -56,4 +62,5 @@ private:
 
 	std::unique_ptr<juce::FileChooser> exportHeaderFileChooser;
 	std::unique_ptr<juce::FileChooser> addSampleFileChooser;
+	std::unique_ptr<juce::FileChooser> createProgramFileChooser;
 };

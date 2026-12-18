@@ -23,6 +23,7 @@ public:
 	void playSlot(const ProgramSlotDesc& slotDesc, const juce::File& sampleFile);
 	void stop();
 	void mixInto(float* const* output, int numChannels, int numSamples);
+	void invalidateCachedSample(const std::string& relativePath);
 
 	SamplePreviewCallback onSamplePreviewed;
 

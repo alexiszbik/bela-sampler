@@ -27,7 +27,11 @@ set(SAMPLER_EDITOR_SOURCES
     Source/SamplerPreviewEngine.cpp
     Source/PreviewAudioHost.cpp
     Source/ProgramGridComponent.cpp
+    Source/SampleFileFadeOut.cpp
+    Source/SampleEditActionsPopup.cpp
     Source/ProgramEditorWindow.cpp
+    Source/ProgramCreator.cpp
+    Source/ProgramRenamer.cpp
     Source/EditorRootComponent.cpp
     ../platform/meter/PreviewOutputLevels.cpp
     Source/meter/StereoPeakMeter.cpp

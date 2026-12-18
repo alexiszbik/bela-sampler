@@ -105,6 +105,7 @@ rsync -ac --no-t --delete-after \
 	--exclude='external/' \
 	--exclude='juce/' \
 	--exclude='headless/' \
+	--exclude='webeditor/' \
 	--exclude='*.md' \
 	"$PROJECT_DIR/" "$BBB_ADDRESS:$REMOTE_PROJECT/"
 # juce/ holds the desktop simulator (including juce/platform/); never deployed to Bela.

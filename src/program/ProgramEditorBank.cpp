@@ -2,6 +2,7 @@
 
 #include "SamplerLog.h"
 
+#include <algorithm>
 #include <utility>
 
 void ProgramEditorBank::appendNonRefLayer(const ProgramSlotDesc& desc, std::vector<ProgramSlotDesc>& out) {
@@ -87,6 +88,59 @@ bool ProgramEditorBank::loadFromMap(const std::string& programFolder, const Prog
 void ProgramEditorBank::reloadFromDisk() {
 	const ProgramMap savedMap = map;
 	loadFromMap(folder, savedMap);
+}
+
+void ProgramEditorBank::addProgram(const ProgramMapEntry& entry, std::vector<ProgramSlotDesc> slots) {
+	map.entries.push_back(entry);
+	programsByFile[entry.file] = std::move(slots);
+	pcToFile[entry.pc] = entry.file;
+	invalidateMaterializedCache();
+}
+
+bool ProgramEditorBank::renameProgram(const std::string& oldFile, const std::string& newFile) {
+	if(oldFile == newFile) {
+		return true;
+	}
+
+	if(programsByFile.find(newFile) != programsByFile.end()) {
+		return false;
+	}
+
+	auto programEntry = programsByFile.find(oldFile);
+	if(programEntry == programsByFile.end()) {
+		return false;
+	}
+
+	std::vector<ProgramSlotDesc> slots = std::move(programEntry->second);
+	programsByFile.erase(programEntry);
+
+	for(ProgramMapEntry& entry : map.entries) {
+		if(entry.file != oldFile) {
+			continue;
+		}
+
+		entry.file = newFile;
+		pcToFile[entry.pc] = newFile;
+		programsByFile.emplace(newFile, std::move(slots));
+
+		if(dirty.erase(oldFile) > 0) {
+			dirty.insert(newFile);
+		}
+
+		return true;
+	}
+
+	programsByFile.emplace(oldFile, std::move(slots));
+	return false;
+}
+
+int ProgramEditorBank::nextFreePc() const {
+	int maxPc = -1;
+	for(const ProgramMapEntry& entry : map.entries) {
+		maxPc = std::max(maxPc, entry.pc);
+	}
+
+	return maxPc + 1;
 }
 
 std::vector<ProgramSlotDesc>& ProgramEditorBank::slotsForFile(const std::string& file) {
