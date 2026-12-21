@@ -1,10 +1,11 @@
 {
+  "tempo": 125,
   "slots": [
     {
       "midiNote": 36,
       "layers": [
         {
-          "sample": "water/WTR_KICK.WAV",
+          "sample": "water/water_kick.wav",
           "mode": "mono",
           "volume": -6.0,
           "bus": "kick"
@@ -39,7 +40,7 @@
         {
           "sample": "water/WTR_SHK.WAV",
           "mode": "mono",
-          "volume": -18.0,
+          "volume": -14.0,
           "bus": "hats"
         }
       ]
@@ -72,7 +73,7 @@
         {
           "sample": "water/WTR_XMAS.WAV",
           "mode": "mono",
-          "volume": -20.0,
+          "volume": -19.0,
           "pitch": -2.0,
           "bus": "hats"
         }
@@ -106,10 +107,10 @@
         {
           "sample": "water/wtr_marimba.WAV",
           "mode": "mono",
-          "volume": -9.0,
+          "volume": -13.0,
           "pitch": -24.0,
           "muteGroup": "C",
-          "bus": "sample"
+          "dispatch": "all"
         }
       ]
     },
@@ -123,6 +124,14 @@
           "pitch": -12.0,
           "muteGroup": "A",
           "bus": "sample"
+        },
+        {
+          "sample": "water/wtr_junoA2.WAV",
+          "mode": "mono",
+          "volume": -6.0,
+          "pitch": -12.0,
+          "muteGroup": "D",
+          "dispatch": "rear"
         }
       ]
     },
@@ -136,6 +145,14 @@
           "pitch": -12.0,
           "muteGroup": "A",
           "bus": "sample"
+        },
+        {
+          "sample": "water/wtr_junoB2.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "pitch": -12.0,
+          "muteGroup": "D",
+          "dispatch": "rear"
         }
       ]
     },
@@ -143,10 +160,15 @@
       "midiNote": 61,
       "layers": [
         {
-          "sample": "water/WTR_HRP.WAV",
+          "sample": "water/water_harp.wav",
           "mode": "mono",
           "volume": -6.0,
-          "pitch": -12.0
+          "dispatch": "rear"
+        },
+        {
+          "sample": "water/water_choir.wav",
+          "mode": "mono",
+          "volume": -6.0
         }
       ]
     },
@@ -158,7 +180,8 @@
           "mode": "mono",
           "volume": -12.0,
           "muteGroup": "B",
-          "bus": "sample"
+          "dispatch": "forward",
+          "dispatchGroup": "B"
         }
       ]
     },
@@ -170,7 +193,8 @@
           "mode": "mono",
           "volume": -12.0,
           "muteGroup": "B",
-          "bus": "sample"
+          "dispatch": "forward",
+          "dispatchGroup": "B"
         }
       ]
     },
@@ -182,7 +206,8 @@
           "mode": "mono",
           "volume": -12.0,
           "muteGroup": "B",
-          "bus": "sample"
+          "dispatch": "forward",
+          "dispatchGroup": "B"
         }
       ]
     },
@@ -192,10 +217,18 @@
         {
           "sample": "water/WTR_OMG.WAV",
           "mode": "mono",
-          "volume": -9.0,
+          "volume": -12.0,
           "pitch": -24.0,
           "muteGroup": "D",
-          "bus": "sample"
+          "dispatch": "sideLeft"
+        },
+        {
+          "sample": "water/waterOmGB.wav",
+          "mode": "mono",
+          "volume": -12.0,
+          "pitch": -24.0,
+          "muteGroup": "D",
+          "dispatch": "sideRight"
         }
       ]
     },
@@ -205,7 +238,14 @@
         {
           "sample": "water/wtr bigriz.WAV",
           "mode": "mono",
-          "volume": -6.0,
+          "volume": -9.0,
+          "pitch": -7.0,
+          "dispatch": "rear"
+        },
+        {
+          "sample": "water/waterWind2.wav",
+          "mode": "mono",
+          "volume": -9.0,
           "pitch": -7.0
         }
       ]
@@ -252,9 +292,12 @@
       "midiNote": 71,
       "layers": [
         {
-          "sample": "water/fmBassGd.wav",
+          "sample": "water/fmBassGd_mono.wav",
           "mode": "mono",
-          "volume": -3.0
+          "volume": -2.0,
+          "bus": "sample",
+          "dispatch": "random",
+          "dispatchGroup": "A"
         }
       ]
     },
@@ -262,9 +305,12 @@
       "midiNote": 72,
       "layers": [
         {
-          "sample": "water/fmBassAd.wav",
+          "sample": "water/fmBassAd_mono.wav",
           "mode": "mono",
-          "volume": -3.0
+          "volume": -2.0,
+          "bus": "sample",
+          "dispatch": "random",
+          "dispatchGroup": "A"
         }
       ]
     },
@@ -272,9 +318,12 @@
       "midiNote": 73,
       "layers": [
         {
-          "sample": "water/fmBassCd.wav",
+          "sample": "water/fmBassCd_mono.wav",
           "mode": "mono",
-          "volume": -3.0
+          "volume": -2.0,
+          "bus": "sample",
+          "dispatch": "random",
+          "dispatchGroup": "A"
         }
       ]
     }

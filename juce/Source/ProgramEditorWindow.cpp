@@ -1,5 +1,7 @@
 #include "ProgramEditorWindow.h"
 
+#include "ProgramCreator.h"
+#include "ProgramRenamer.h"
 #include "ProgramGridComponent.h"
 #include "ProgramSamplesExporter.h"
 #include "ProgramWriter.h"
@@ -24,10 +26,10 @@ ProgramEditorWindow::ProgramEditorWindow() {
 	programSelector.addListener(this);
 
 	addAndMakeVisible(saveButton);
-	saveButton.onClick = [this] { saveCurrentProgram(); };
+	saveButton.onClick = [this] { saveAllPrograms(); };
 
 	addAndMakeVisible(reloadButton);
-	reloadButton.onClick = [this] { loadSelectedProgram(); };
+	reloadButton.onClick = [this] { reloadAllPrograms(); };
 
 	addAndMakeVisible(addLayerButton);
 	addLayerButton.onClick = [this] {
@@ -35,7 +37,7 @@ ProgramEditorWindow::ProgramEditorWindow() {
 			return;
 		}
 
-		programGrid->addLayer(nextMidiNoteForNewLayer(currentSlots));
+		programGrid->addLayer(nextMidiNoteForNewLayer(editorBank.slotsForFile(currentProgramFileKey)));
 		updateLayout();
 	};
 
@@ -44,6 +46,12 @@ ProgramEditorWindow::ProgramEditorWindow() {
 
 	addAndMakeVisible(exportHeaderButton);
 	exportHeaderButton.onClick = [this] { exportSamplesHeader(); };
+
+	addAndMakeVisible(createProgramButton);
+	createProgramButton.onClick = [this] { createProgramWithDialog(); };
+
+	addAndMakeVisible(renameProgramButton);
+	renameProgramButton.onClick = [this] { renameProgramWithDialog(); };
 
 	viewport.setViewedComponent(&contentContainer, false);
 	addAndMakeVisible(viewport);
@@ -60,24 +68,45 @@ void ProgramEditorWindow::setPreviewPlayer(SamplerPreviewEngine* inPreviewPlayer
 void ProgramEditorWindow::loadPrograms(const std::string& inProgramFolder) {
 	programFolder = inProgramFolder;
 
-	const std::string mapPath = programFolder + "/program_map.json";
+	const std::string mapPath = programFolder + "/" + ProgramMapJson::kMapFilename;
 	ProgramMapJson parser;
+	ProgramMap programMap;
 	if(!parser.parseFile(mapPath, programMap)) {
-		SAMPLER_LOG("Editor: could not load program_map.json\n");
+		SAMPLER_LOG("Editor: could not load %s\n", ProgramMapJson::kMapFilename);
 		return;
 	}
 
-	programSelector.clear();
-
-	int itemId = 1;
-	for(const ProgramMapEntry& entry : programMap.entries) {
-		const juce::String label = "PC " + juce::String(entry.pc) + " - " + juce::String(entry.file);
-		programSelector.addItem(label, itemId++);
+	if(!editorBank.loadFromMap(programFolder, programMap)) {
+		SAMPLER_LOG("Editor: could not load program files\n");
+		return;
 	}
+
+	populateProgramSelector();
 
 	if(!programMap.entries.empty()) {
 		programSelector.setSelectedId(1, juce::dontSendNotification);
 		loadSelectedProgram();
+	}
+}
+
+void ProgramEditorWindow::populateProgramSelector() {
+	programSelector.clear(juce::dontSendNotification);
+
+	int itemId = 1;
+	for(const ProgramMapEntry& entry : editorBank.getProgramMap().entries) {
+		const juce::String label = "PC " + juce::String(entry.pc) + " - " + juce::String(entry.file);
+		programSelector.addItem(label, itemId++);
+	}
+}
+
+void ProgramEditorWindow::selectProgramFile(const std::string& file) {
+	const std::vector<ProgramMapEntry>& entries = editorBank.getProgramMap().entries;
+	for(size_t i = 0; i < entries.size(); ++i) {
+		if(entries[i].file == file) {
+			programSelector.setSelectedId(static_cast<int>(i) + 1, juce::dontSendNotification);
+			loadSelectedProgram();
+			return;
+		}
 	}
 }
 
@@ -92,51 +121,71 @@ void ProgramEditorWindow::loadSelectedProgram() {
 	programGrid.reset();
 
 	const int selectedIndex = programSelector.getSelectedId() - 1;
+	const ProgramMap& programMap = editorBank.getProgramMap();
 	if(selectedIndex < 0 || selectedIndex >= static_cast<int>(programMap.entries.size())) {
 		return;
 	}
 
-	currentFilepath = programFolder + "/" + programMap.entries[selectedIndex].file;
-	currentSlots.clear();
-
-	ProgramJson parser;
-	if(!parser.parseFile(currentFilepath, currentSlots)) {
-		SAMPLER_LOG("Editor: could not load %s\n", currentFilepath.c_str());
-		return;
-	}
+	currentProgramFileKey = programMap.entries[static_cast<size_t>(selectedIndex)].file;
 
 	if(previewPlayer == nullptr) {
 		SAMPLER_LOG("Editor: preview player not set\n");
 		return;
 	}
 
-	programGrid = std::make_unique<ProgramGridComponent>(currentSlots, *previewPlayer);
-	programGrid->onModified = [this] { markDirty(); };
+	programGrid = std::make_unique<ProgramGridComponent>(
+		editorBank.slotsForFile(currentProgramFileKey),
+		*previewPlayer,
+		editorBank);
+	programGrid->onModified = [this] {
+		editorBank.markDirty(currentProgramFileKey);
+		markDirty();
+		if(programGrid != nullptr) {
+			programGrid->refreshRefRowPreviews();
+		}
+	};
 	contentContainer.addAndMakeVisible(*programGrid);
 
 	updateLayout();
 }
 
-void ProgramEditorWindow::saveCurrentProgram() {
-	if(currentFilepath.empty()) {
-		return;
+void ProgramEditorWindow::saveAllPrograms() {
+	const ProgramMap& programMap = editorBank.getProgramMap();
+
+	for(const ProgramMapEntry& entry : programMap.entries) {
+		const std::string filepath = editorBank.filepathForFile(entry.file);
+		if(!ProgramWriter::writeProgram(filepath, editorBank.slotsForFile(entry.file))) {
+			SAMPLER_LOG("Editor: could not save %s\n", filepath.c_str());
+			return;
+		}
+
+		editorBank.clearDirty(entry.file);
+		SAMPLER_LOG("Editor: saved %s\n", filepath.c_str());
 	}
 
-	if(!ProgramWriter::writeProgram(currentFilepath, currentSlots)) {
-		SAMPLER_LOG("Editor: could not save %s\n", currentFilepath.c_str());
-		return;
-	}
-
-	SAMPLER_LOG("Editor: saved %s\n", currentFilepath.c_str());
 	dirty = false;
 }
 
+void ProgramEditorWindow::reloadAllPrograms() {
+	const int selectedId = programSelector.getSelectedId();
+	const ProgramMap& programMap = editorBank.getProgramMap();
+	if(!editorBank.loadFromMap(programFolder, programMap)) {
+		SAMPLER_LOG("Editor: reload failed\n");
+		return;
+	}
+
+	dirty = false;
+	programSelector.setSelectedId(selectedId, juce::dontSendNotification);
+	loadSelectedProgram();
+}
+
 void ProgramEditorWindow::exportSamplesHeader() {
-	if(currentFilepath.empty()) {
+	if(currentProgramFileKey.empty()) {
 		return;
 	}
 
 	const int selectedIndex = programSelector.getSelectedId() - 1;
+	const ProgramMap& programMap = editorBank.getProgramMap();
 	if(selectedIndex < 0 || selectedIndex >= static_cast<int>(programMap.entries.size())) {
 		return;
 	}
@@ -172,9 +221,10 @@ void ProgramEditorWindow::exportSamplesHeader() {
 			outputFile = outputFile.withFileExtension("h");
 		}
 
+		const std::vector<ProgramSlotDesc> exportSlots = editorBank.materializedLayersForFile(programJsonFile);
 		if(!ProgramSamplesExporter::writeHeader(outputFile.getFullPathName().toStdString(),
 				programJsonFile,
-				currentSlots)) {
+				exportSlots)) {
 			SAMPLER_LOG("Editor: no samples to export for %s\n", programJsonFile.c_str());
 			return;
 		}
@@ -215,9 +265,76 @@ void ProgramEditorWindow::addSampleWithDialog() {
 			.replaceCharacter('\\', '/')
 			.toStdString();
 
-		programGrid->addLayer(nextMidiNoteForNewLayer(currentSlots), relativeSamplePath);
+		programGrid->addLayer(nextMidiNoteForNewLayer(editorBank.slotsForFile(currentProgramFileKey)),
+			relativeSamplePath);
 		updateLayout();
 	});
+}
+
+void ProgramEditorWindow::createProgramWithDialog() {
+	const juce::File samplesFolder(SamplerDesktopPaths::getSamplesFolder());
+
+	createProgramFileChooser = std::make_unique<juce::FileChooser>(
+		"Select sample folder",
+		samplesFolder);
+
+	constexpr auto flags = juce::FileBrowserComponent::openMode
+		| juce::FileBrowserComponent::canSelectDirectories;
+
+	createProgramFileChooser->launchAsync(flags, [this, samplesFolder](const juce::FileChooser& chooser) {
+		const juce::File sampleFolder = chooser.getResult();
+		createProgramFileChooser.reset();
+
+		if(sampleFolder == juce::File{}) {
+			return;
+		}
+
+		const std::string createdFile = ProgramCreator::createFromFolder(editorBank, sampleFolder, samplesFolder);
+		if(createdFile.empty()) {
+			return;
+		}
+
+		populateProgramSelector();
+		selectProgramFile(createdFile);
+	});
+}
+
+void ProgramEditorWindow::renameProgramWithDialog() {
+	if(currentProgramFileKey.empty()) {
+		return;
+	}
+
+	juce::String currentName(currentProgramFileKey);
+	if(currentName.endsWithIgnoreCase(".json")) {
+		currentName = currentName.dropLastCharacters(5);
+	}
+
+	const std::string oldFile = currentProgramFileKey;
+
+	auto* alert = new juce::AlertWindow("Rename Program",
+		"Enter the new program name:",
+		juce::AlertWindow::NoIcon);
+	alert->addTextEditor("name", currentName, "Name");
+	alert->addButton("Rename", 1, juce::KeyPress(juce::KeyPress::returnKey));
+	alert->addButton("Cancel", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+
+	alert->enterModalState(true, juce::ModalCallbackFunction::create(
+		[this, alert, oldFile](int result) {
+			std::unique_ptr<juce::AlertWindow> cleanup(alert);
+			if(result != 1) {
+				return;
+			}
+
+			const juce::String newName = alert->getTextEditorContents("name").trim();
+			const std::string renamedFile = ProgramRenamer::rename(editorBank, oldFile, newName.toStdString());
+			if(renamedFile.empty()) {
+				return;
+			}
+
+			currentProgramFileKey = renamedFile;
+			populateProgramSelector();
+			selectProgramFile(renamedFile);
+		}), true);
 }
 
 void ProgramEditorWindow::markDirty() {
@@ -238,6 +355,8 @@ void ProgramEditorWindow::resized() {
 	addLayerButton.setBounds(topBar.removeFromLeft(80).reduced(2));
 	addSampleButton.setBounds(topBar.removeFromLeft(90).reduced(2));
 	exportHeaderButton.setBounds(topBar.removeFromLeft(80).reduced(2));
+	createProgramButton.setBounds(topBar.removeFromLeft(120).reduced(2));
+	renameProgramButton.setBounds(topBar.removeFromLeft(130).reduced(2));
 
 	viewport.setBounds(bounds);
 	updateLayout();

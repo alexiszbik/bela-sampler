@@ -203,6 +203,27 @@ bool ProgramJson::parseMode(ProgramSlotMode& mode) {
 	return true;
 }
 
+bool ProgramJson::parseDispatchGroup(DispatchGroup& dispatchGroup) {
+	std::string groupName;
+	if(!parseQuotedString(groupName)) {
+		return false;
+	}
+
+	if(groupName == kMuteGroupA) {
+		dispatchGroup = DispatchGroup::A;
+	} else if(groupName == kMuteGroupB) {
+		dispatchGroup = DispatchGroup::B;
+	} else if(groupName == kMuteGroupC) {
+		dispatchGroup = DispatchGroup::C;
+	} else if(groupName == kMuteGroupD) {
+		dispatchGroup = DispatchGroup::D;
+	} else {
+		return false;
+	}
+
+	return true;
+}
+
 bool ProgramJson::parseMuteGroup(MuteGroup& muteGroup) {
 	std::string groupName;
 	if(!parseQuotedString(groupName)) {
@@ -276,6 +297,64 @@ bool ProgramJson::parseReversed(bool& reversed) {
 	return true;
 }
 
+bool ProgramJson::parseNotesToStop(std::vector<int>& notesToStop) {
+	notesToStop.clear();
+
+	if(!matchLiteral('[')) {
+		return false;
+	}
+
+	while(*cursor != '\0') {
+		skipSpace();
+		if(*cursor == ']') {
+			++cursor;
+			return true;
+		}
+
+		int note = 0;
+		if(!parseInt(note) || note < 0 || note > 127) {
+			return false;
+		}
+		notesToStop.push_back(note);
+
+		skipSpace();
+		if(*cursor == ',') {
+			++cursor;
+		}
+	}
+
+	return false;
+}
+
+bool ProgramJson::parseDispatch(SlotDispatch& dispatch) {
+	std::string dispatchName;
+	if(!parseQuotedString(dispatchName)) {
+		return false;
+	}
+
+	if(dispatchName == kDispatchFront) {
+		dispatch = SlotDispatch::Front;
+	} else if(dispatchName == kDispatchRear) {
+		dispatch = SlotDispatch::Rear;
+	} else if(dispatchName == kDispatchSideLeft) {
+		dispatch = SlotDispatch::SideLeft;
+	} else if(dispatchName == kDispatchSideRight) {
+		dispatch = SlotDispatch::SideRight;
+	} else if(dispatchName == kDispatchAll) {
+		dispatch = SlotDispatch::All;
+	} else if(dispatchName == kDispatchRandom) {
+		dispatch = SlotDispatch::Random;
+	} else if(dispatchName == kDispatchForward) {
+		dispatch = SlotDispatch::Forward;
+	} else if(dispatchName == kDispatchBackward) {
+		dispatch = SlotDispatch::Backward;
+	} else {
+		return false;
+	}
+
+	return true;
+}
+
 bool ProgramJson::parseBus(MixBusIndex& bus) {
 	skipSpace();
 
@@ -316,6 +395,7 @@ bool ProgramJson::parseLayerObject(ProgramSlotDesc& slot) {
 
 	bool hasSample = false;
 	bool hasMuteGroup = false;
+	bool hasRef = false;
 
 	while(*cursor != '\0') {
 		skipSpace();
@@ -366,6 +446,27 @@ bool ProgramJson::parseLayerObject(ProgramSlotDesc& slot) {
 			if(!matchLiteral(':') || !parseBus(slot.bus)) {
 				return false;
 			}
+		} else if(matchKey(kDispatch)) {
+			if(!matchLiteral(':') || !parseDispatch(slot.dispatch)) {
+				return false;
+			}
+		} else if(matchKey(kDispatchGroup)) {
+			if(!matchLiteral(':') || !parseDispatchGroup(slot.dispatchGroup)) {
+				return false;
+			}
+		} else if(matchKey(kNotesToStop)) {
+			if(!matchLiteral(':') || !parseNotesToStop(slot.notesToStop)) {
+				return false;
+			}
+		} else if(matchKey(kRefPc)) {
+			if(!matchLiteral(':') || !parseInt(slot.refPc)) {
+				return false;
+			}
+			hasRef = true;
+		} else if(matchKey(kRefMidiNote)) {
+			if(!matchLiteral(':') || !parseInt(slot.refMidiNote)) {
+				return false;
+			}
 		} else {
 			skipValue();
 		}
@@ -376,7 +477,15 @@ bool ProgramJson::parseLayerObject(ProgramSlotDesc& slot) {
 		}
 	}
 
-	return hasSample || hasMuteGroup;
+	if(hasRef && hasSample) {
+		return false;
+	}
+
+	if(hasRef) {
+		return slot.refPc >= 0 && slot.refMidiNote >= 0 && slot.refMidiNote <= 127;
+	}
+
+	return hasSample || hasMuteGroup || !slot.notesToStop.empty();
 }
 
 bool ProgramJson::parseLayersArray(std::vector<ProgramSlotDesc>& layers) {
@@ -393,13 +502,15 @@ bool ProgramJson::parseLayersArray(std::vector<ProgramSlotDesc>& layers) {
 			break;
 		}
 
+		const char* layerStart = cursor;
 		ProgramSlotDesc layer;
-		if(!parseLayerObject(layer)) {
-			return false;
+		if(parseLayerObject(layer)) {
+			layers.push_back(layer);
+			layerCount++;
+		} else {
+			cursor = layerStart;
+			skipValue();
 		}
-
-		layers.push_back(layer);
-		layerCount++;
 
 		skipSpace();
 		if(*cursor == ',') {

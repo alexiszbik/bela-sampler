@@ -1,10 +1,20 @@
 #include "BeatRepeat.h"
 
+#include <algorithm>
+
 void BeatRepeat::init(int inChannelCount, double inSampleRate) {
-    channelCount = inChannelCount;
+    channelCount = std::min(inChannelCount, kMaxChannels);
     sampleRate = inSampleRate;
 
     repeatSize = sampleRate*currentRate;
+
+    memory = (float**)malloc(channelCount*sizeof(float*));
+    for (int c = 0; c < channelCount; c++) {
+        memory[c] = (float*)malloc(kMaxMemSize*sizeof(float));
+        for (int i = 0; i < kMaxMemSize; i++) {
+            memory[c][i] = 0;
+        }
+    }
 }
 
 void BeatRepeat::setState(bool newState) {
@@ -21,11 +31,22 @@ void BeatRepeat::setRepeatRate(float value) {
     if (frate >= (rateCount - 1)) frate = rateCount-1;
     float newRate = rateList[frate];
     if (newRate != currentRate) {
-        repeatSize = newRate * sampleRate;
         currentRate = newRate;
+        updateRepeatSize();
     }
 
 }
+
+void BeatRepeat::setTempo(double tempo) {
+    this->currentTempo = tempo;
+    updateRepeatSize();
+}
+
+void BeatRepeat::updateRepeatSize() {
+    double halfLength = 60.0/currentTempo * 2.0;
+    repeatSize = fmin(currentRate * sampleRate * halfLength, kMaxMemSize);
+}
+
 
 float BeatRepeat::process(float in, int channel) {
     float out = in;

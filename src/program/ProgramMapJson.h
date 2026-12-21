@@ -16,6 +16,8 @@ struct ProgramMap {
 class ProgramMapJson
 {
 public:
+	static constexpr const char* kMapFilename = "program_map.json";
+
 	bool parseFile(const std::string& filepath, ProgramMap& programMap);
 
 private:

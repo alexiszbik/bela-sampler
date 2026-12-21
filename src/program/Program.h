@@ -1,16 +1,23 @@
 #pragma once
 
+#include "DispatchGroup.h"
 #include "MuteGroup.h"
 #include "MixBusNames.h"
 #include "Sample.h"
+#include "QuadDispatch.h"
+#include "SlotDispatch.h"
 
 #include <vector>
 
 struct ProgramSlotDesc;
 
+class ProgramBank;
+
 class Program
 {
 public:
+	static constexpr size_t kMaxRefResolvePasses = 8;
+
 	enum class SlotMode {
 		Poly,
 		Mono,
@@ -37,6 +44,11 @@ public:
 		float volumeDb = 0.f;
 		MixBusIndex bus = kBusMaster;
 		float pan = 0.f;
+		SlotDispatch dispatch = SlotDispatch::Front;
+		DispatchGroup dispatchGroup = DispatchGroup::None;
+		mutable QuadDispatch localDispatchState;
+		// Notes whose playing voices are stopped when this slot is triggered.
+		std::vector<int> notesToStop;
 
 		bool isMuteOnly() const { return sample == nullptr; }
 	};
@@ -44,10 +56,28 @@ public:
 	void addSlot(const ProgramSlotDesc& desc, const Sample* sample);
 
 	bool loadFromFile(const std::string& filepath, const std::vector<Sample>& samples);
-	
+
+	bool resolvePendingSlotRefsOnce(ProgramBank& bank);
+	void finalizeUnresolvedSlotRefs();
+
+	struct PendingSlotRef {
+		int localMidiNote = 0;
+		int refPc = -1;
+		int refMidiNote = 0;
+	};
+
+	std::vector<Slot>& getSlots() { return slots; }
 	const std::vector<Slot>& getSlots() const { return slots; }
 	size_t getSlotCount() const { return slots.size(); }
 
+	QuadDispatch& dispatchStateFor(Slot& slot);
+
 private:
+	static constexpr size_t kDispatchGroupCount = 4;
+
+	void cloneSlotFrom(const Slot& source, int localMidiNote);
+
 	std::vector<Slot> slots;
+	std::vector<PendingSlotRef> pendingSlotRefs;
+	QuadDispatch dispatchGroups[kDispatchGroupCount];
 };

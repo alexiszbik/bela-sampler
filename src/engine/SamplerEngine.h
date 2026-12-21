@@ -21,7 +21,8 @@ struct CCMap {
 	std::vector<MapDest> destinations;
 };
 
-constexpr uint8_t kSamplerChannel = 3;
+constexpr uint8_t kSamplerChannel = 3; //4-1
+constexpr uint8_t kCommonChannel = 12; //13-1
 
 class SamplerEngine : public MidiInputDelegate
 {
@@ -36,7 +37,7 @@ public:
 	size_t getPlayerCount() const { return playerPool.getCount(); }
 
 private:
-	void triggerSlot(const Program::Slot& slot, int velocity);
+	void triggerSlot(Program::Slot& slot, int velocity);
 
 	ProgramBank* programBank = nullptr;
 	SamplePlayerPool playerPool;
@@ -64,6 +65,9 @@ private:
 		CCMap{41, {{kBusSample, DelayLevel}}},
 		CCMap{40, {{kBusSample, DelayTime}}},
 		CCMap{39, {{kBusSample, DelayFeedback}}},
+		CCMap{51, {{kBusSample, DelaySync}}},
+
+		CCMap{80, {{kBusSample, PanLfoAmount}}},
 
 		// ============= DRUMS
 
@@ -90,6 +94,7 @@ private:
 		CCMap{17, {{kBusHats, FlangerSpeed}}},
 		CCMap{16, {{kBusHats, FlangerLevel}}},
 
+		CCMap{50, {{kBusToms, DelaySync}}},
 		CCMap{31, {{kBusToms, DelayLevel}}},
 		CCMap{32, {{kBusToms, DelayTime}}},
 		CCMap{33, {{kBusToms, DelayFeedback}}},

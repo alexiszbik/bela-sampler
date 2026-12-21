@@ -12,6 +12,9 @@ juce/build/
 juce/Builds/
 juce/JuceLibraryCode/
 
+# Previous versions of samples edited with webeditor
+webeditor/backups/
+
 # IDE / OS
 .DS_Store
 .vscode/

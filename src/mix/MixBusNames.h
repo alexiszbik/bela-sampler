@@ -4,9 +4,7 @@
 
 enum MixBusIndex {
 	kBusMaster = 0,
-    kBusMasterRear,
 	kBusSample,
-    kBusSampleRear,
 	kBusKick,
 	kBusSnare,
 	kBusToms,

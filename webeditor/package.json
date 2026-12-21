@@ -1,0 +1,6 @@
+{
+  "name": "bela-sampler-webeditor",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.js --open", "test": "node --test" }
+}

@@ -39,4 +39,27 @@ inline juce::StringArray busOptions() {
 	}
 	return result;
 }
+
+inline juce::StringArray dispatchGroupOptions() {
+	return {
+		"-",
+		ProgramJson::kMuteGroupA,
+		ProgramJson::kMuteGroupB,
+		ProgramJson::kMuteGroupC,
+		ProgramJson::kMuteGroupD
+	};
+}
+
+inline juce::StringArray dispatchOptions() {
+	return {
+		ProgramJson::kDispatchFront,
+		ProgramJson::kDispatchRear,
+		ProgramJson::kDispatchSideLeft,
+		ProgramJson::kDispatchSideRight,
+		ProgramJson::kDispatchAll,
+		ProgramJson::kDispatchRandom,
+		ProgramJson::kDispatchForward,
+		ProgramJson::kDispatchBackward
+	};
+}
 }

@@ -1,7 +1,10 @@
 #pragma once
 
+#include "DispatchGroup.h"
 #include "MuteGroup.h"
 #include "MixBusNames.h"
+#include "SlotDispatch.h"
+#include "SlotRef.h"
 
 #include <string>
 #include <vector>
@@ -29,6 +32,13 @@ struct ProgramSlotDesc {
 	float volumeDb = 0.f;
 	float pan = 0.f;
 	MixBusIndex bus = kBusMaster;
+	SlotDispatch dispatch = SlotDispatch::Front;
+	DispatchGroup dispatchGroup = DispatchGroup::None;
+	std::vector<int> notesToStop;
+	int refPc = -1;
+	int refMidiNote = 0;
+
+	bool isSlotRef() const { return isSlotRefPc(refPc); }
 };
 
 class ProgramJson
@@ -43,6 +53,17 @@ public:
 	static constexpr const char* kMuteGroupB = "B";
 	static constexpr const char* kMuteGroupC = "C";
 	static constexpr const char* kMuteGroupD = "D";
+	static constexpr const char* kDispatchFront = "front";
+	static constexpr const char* kDispatchRear = "rear";
+	static constexpr const char* kDispatchSideLeft = "sideLeft";
+	static constexpr const char* kDispatchSideRight = "sideRight";
+	static constexpr const char* kDispatchAll = "all";
+	static constexpr const char* kDispatchRandom = "random";
+	static constexpr const char* kDispatchForward = "forward";
+	static constexpr const char* kDispatchBackward = "backward";
+	static constexpr const char* kNotesToStop = "notesToStop";
+	static constexpr const char* kRefPc = "refPc";
+	static constexpr const char* kRefMidiNote = "refMidiNote";
 
 	bool parseFile(const std::string& filepath, std::vector<ProgramSlotDesc>& slots);
 
@@ -55,11 +76,14 @@ private:
 	bool parseLayerObject(ProgramSlotDesc& slot);
 	bool parseMode(ProgramSlotMode& mode);
 	bool parseMuteGroup(MuteGroup& muteGroup);
+	bool parseDispatchGroup(DispatchGroup& dispatchGroup);
 	bool parsePitch(float& pitch);
 	bool parsePan(float& pan);
 	bool parsePlayMode(ProgramSlotPlayMode& playMode);
 	bool parseReversed(bool& reversed);
 	bool parseBus(MixBusIndex& bus);
+	bool parseDispatch(SlotDispatch& dispatch);
+	bool parseNotesToStop(std::vector<int>& notesToStop);
 
 	void skipSpace();
 	bool matchLiteral(char expected);
@@ -83,6 +107,8 @@ private:
 	static constexpr const char* kReversed = "reversed";
 	static constexpr const char* kVolume = "volume";
 	static constexpr const char* kBus = "bus";
+	static constexpr const char* kDispatch = "dispatch";
+	static constexpr const char* kDispatchGroup = "dispatchGroup";
 	static constexpr const char* kLayers = "layers";
 	static constexpr const char* kSlots = "slots";
 };

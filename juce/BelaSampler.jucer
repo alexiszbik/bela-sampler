@@ -30,10 +30,26 @@
             resource="0" file="Source/ProgramGridComponent.cpp"/>
       <FILE id="progGridH" name="ProgramGridComponent.h" compile="0" resource="0"
             file="Source/ProgramGridComponent.h"/>
+      <FILE id="sampleFadeOutCpp" name="SampleFileFadeOut.cpp" compile="1"
+            resource="0" file="Source/SampleFileFadeOut.cpp"/>
+      <FILE id="sampleFadeOutH" name="SampleFileFadeOut.h" compile="0" resource="0"
+            file="Source/SampleFileFadeOut.h"/>
+      <FILE id="sampleEditPopupCpp" name="SampleEditActionsPopup.cpp" compile="1"
+            resource="0" file="Source/SampleEditActionsPopup.cpp"/>
+      <FILE id="sampleEditPopupH" name="SampleEditActionsPopup.h" compile="0"
+            resource="0" file="Source/SampleEditActionsPopup.h"/>
       <FILE id="progEditorCpp" name="ProgramEditorWindow.cpp" compile="1"
             resource="0" file="Source/ProgramEditorWindow.cpp"/>
       <FILE id="progEditorH" name="ProgramEditorWindow.h" compile="0" resource="0"
             file="Source/ProgramEditorWindow.h"/>
+      <FILE id="progCreatorCpp" name="ProgramCreator.cpp" compile="1" resource="0"
+            file="Source/ProgramCreator.cpp"/>
+      <FILE id="progCreatorH" name="ProgramCreator.h" compile="0" resource="0"
+            file="Source/ProgramCreator.h"/>
+      <FILE id="progRenamerCpp" name="ProgramRenamer.cpp" compile="1" resource="0"
+            file="Source/ProgramRenamer.cpp"/>
+      <FILE id="progRenamerH" name="ProgramRenamer.h" compile="0" resource="0"
+            file="Source/ProgramRenamer.h"/>
       <FILE id="editorRootCpp" name="EditorRootComponent.cpp" compile="1"
             resource="0" file="Source/EditorRootComponent.cpp"/>
       <FILE id="editorRootH" name="EditorRootComponent.h" compile="0" resource="0"
@@ -73,8 +89,8 @@
               resource="0" file="../platform/meter/PreviewOutputLevels.cpp"/>
         <FILE id="previewOutputLevelsH" name="PreviewOutputLevels.h" compile="0"
               resource="0" file="../platform/meter/PreviewOutputLevels.h"/>
-        <FILE id="peakMeterDisplayH" name="PeakMeterDisplay.h" compile="0" resource="0"
-              file="../platform/meter/PeakMeterDisplay.h"/>
+        <FILE id="peakMeterDisplayH" name="PeakMeterDisplay.h" compile="0"
+              resource="0" file="../platform/meter/PeakMeterDisplay.h"/>
       </GROUP>
     </GROUP>
     <GROUP id="srcGroup" name="SamplerCore">
@@ -107,6 +123,10 @@
               file="../src/mix/MixBusNames.cpp"/>
         <FILE id="mixBusNamesH" name="MixBusNames.h" compile="0" resource="0"
               file="../src/mix/MixBusNames.h"/>
+        <FILE id="quadDispatchCpp" name="QuadDispatch.cpp" compile="1" resource="0"
+              file="../src/mix/QuadDispatch.cpp"/>
+        <FILE id="quadDispatchH" name="QuadDispatch.h" compile="0" resource="0"
+              file="../src/mix/QuadDispatch.h"/>
       </GROUP>
       <GROUP id="srcProgram" name="program">
         <FILE id="programJsonCpp" name="ProgramJson.cpp" compile="1" resource="0"
@@ -117,7 +137,14 @@
               resource="0" file="../src/program/ProgramMapJson.cpp"/>
         <FILE id="programMapJsonH" name="ProgramMapJson.h" compile="0" resource="0"
               file="../src/program/ProgramMapJson.h"/>
+        <FILE id="programEditorBankCpp" name="ProgramEditorBank.cpp" compile="1"
+              resource="0" file="../src/program/ProgramEditorBank.cpp"/>
+        <FILE id="programEditorBankH" name="ProgramEditorBank.h" compile="0" resource="0"
+              file="../src/program/ProgramEditorBank.h"/>
         <FILE id="muteGroupH" name="MuteGroup.h" compile="0" resource="0" file="../src/program/MuteGroup.h"/>
+        <FILE id="dispatchGroupH" name="DispatchGroup.h" compile="0" resource="0" file="../src/program/DispatchGroup.h"/>
+        <FILE id="slotDispatchH" name="SlotDispatch.h" compile="0" resource="0" file="../src/program/SlotDispatch.h"/>
+        <FILE id="slotRefH" name="SlotRef.h" compile="0" resource="0" file="../src/program/SlotRef.h"/>
         <FILE id="programH" name="Program.h" compile="0" resource="0" file="../src/program/Program.h"/>
       </GROUP>
     </GROUP>

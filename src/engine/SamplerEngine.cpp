@@ -9,9 +9,13 @@ void SamplerEngine::init(ProgramBank* inProgramBank, double sampleRate, size_t p
 	mixBuses.init(sampleRate);
 }
 
-void SamplerEngine::triggerSlot(const Program::Slot& slot, int velocity) {
+void SamplerEngine::triggerSlot(Program::Slot& slot, int velocity) {
+	if(!slot.notesToStop.empty()) {
+		voiceAllocator.stopNotes(slot.notesToStop);
+	}
+
 	if(slot.isMuteOnly()) {
-		voiceAllocator.stopMuteGroup(slot.muteGroup);
+		voiceAllocator.stopMuteGroupExceptNote(slot.muteGroup, slot.midiNote);
 		return;
 	}
 
@@ -20,7 +24,13 @@ void SamplerEngine::triggerSlot(const Program::Slot& slot, int velocity) {
 		return;
 	}
 
-	playerPool.playOn(voice, slot, velocity);
+	Program* program = programBank != nullptr ? programBank->getActiveProgram() : nullptr;
+	if(program == nullptr) {
+		return;
+	}
+
+	const size_t busChannelCount = mixBuses.getBus(slot.bus).getChannelCount();
+	playerPool.playOn(voice, slot, velocity, busChannelCount, program->dispatchStateFor(slot));
 }
 
 void SamplerEngine::onNoteOn(int note, int velocity, int channel) {
@@ -33,7 +43,7 @@ void SamplerEngine::onNoteOn(int note, int velocity, int channel) {
 		return;
 	}
 
-	for(const Program::Slot& slot : program->getSlots()) {
+	for(Program::Slot& slot : program->getSlots()) {
 		if(slot.midiNote != note) {
 			continue;
 		}
@@ -62,12 +72,20 @@ void SamplerEngine::onNoteOff(int note, int channel) {
 }
 
 void SamplerEngine::onControlChange(int controller, int value, int channel) {
-    if(channel != kSamplerChannel) {
+    if(channel != kSamplerChannel && channel != kCommonChannel) {
         return;
     }
 
 	SAMPLER_LOG("Control change: ctrl %d value %d\n", controller, value);
     
+	if (channel == kCommonChannel) {
+		if (controller == 10) {
+			double newTempo = value + 60;
+			mixBuses.setTempo(newTempo);
+		}
+		return;
+	}
+
 	const float ratioValue = static_cast<float>(value) / 127.f;
 
 	for(const CCMap& map : ccMaps) {

@@ -22,6 +22,33 @@ const char* playModeToString(ProgramSlotPlayMode mode) {
 	return ProgramJson::kPlayModeNormal;
 }
 
+const char* dispatchToString(SlotDispatch dispatch) {
+	switch(dispatch) {
+		case SlotDispatch::Front: return ProgramJson::kDispatchFront;
+		case SlotDispatch::Rear: return ProgramJson::kDispatchRear;
+		case SlotDispatch::SideLeft: return ProgramJson::kDispatchSideLeft;
+		case SlotDispatch::SideRight: return ProgramJson::kDispatchSideRight;
+		case SlotDispatch::All: return ProgramJson::kDispatchAll;
+		case SlotDispatch::Random: return ProgramJson::kDispatchRandom;
+		case SlotDispatch::Forward: return ProgramJson::kDispatchForward;
+		case SlotDispatch::Backward: return ProgramJson::kDispatchBackward;
+	}
+
+	return ProgramJson::kDispatchFront;
+}
+
+const char* dispatchGroupToString(DispatchGroup group) {
+	switch(group) {
+		case DispatchGroup::None: return nullptr;
+		case DispatchGroup::A: return ProgramJson::kMuteGroupA;
+		case DispatchGroup::B: return ProgramJson::kMuteGroupB;
+		case DispatchGroup::C: return ProgramJson::kMuteGroupC;
+		case DispatchGroup::D: return ProgramJson::kMuteGroupD;
+	}
+
+	return nullptr;
+}
+
 const char* muteGroupToString(MuteGroup group) {
 	switch(group) {
 		case MuteGroup::None: return nullptr;
@@ -36,6 +63,12 @@ const char* muteGroupToString(MuteGroup group) {
 
 std::unique_ptr<juce::DynamicObject> layerToObject(const ProgramSlotDesc& layer) {
 	auto obj = std::make_unique<juce::DynamicObject>();
+
+	if(layer.isSlotRef()) {
+		obj->setProperty(ProgramJson::kRefPc, layer.refPc);
+		obj->setProperty(ProgramJson::kRefMidiNote, layer.refMidiNote);
+		return obj;
+	}
 
 	if(!layer.sample.empty()) {
 		obj->setProperty("sample", juce::String(layer.sample));
@@ -62,6 +95,19 @@ std::unique_ptr<juce::DynamicObject> layerToObject(const ProgramSlotDesc& layer)
 	}
 	if(layer.bus != kBusMaster) {
 		obj->setProperty("bus", juce::String(mixBusNickname(layer.bus)));
+	}
+	if(layer.dispatch != SlotDispatch::Front) {
+		obj->setProperty("dispatch", juce::String(dispatchToString(layer.dispatch)));
+	}
+	if(layer.dispatchGroup != DispatchGroup::None) {
+		obj->setProperty("dispatchGroup", juce::String(dispatchGroupToString(layer.dispatchGroup)));
+	}
+	if(!layer.notesToStop.empty()) {
+		juce::Array<juce::var> notes;
+		for(int note : layer.notesToStop) {
+			notes.add(note);
+		}
+		obj->setProperty(ProgramJson::kNotesToStop, notes);
 	}
 
 	return obj;

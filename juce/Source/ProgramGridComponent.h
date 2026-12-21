@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ProgramEditorBank.h"
 #include "ProgramJson.h"
 #include "SamplerPreviewEngine.h"
 
@@ -11,7 +12,9 @@
 class ProgramGridComponent : public juce::Component
 {
 public:
-	explicit ProgramGridComponent(std::vector<ProgramSlotDesc>& slots, SamplerPreviewEngine& previewPlayer);
+	explicit ProgramGridComponent(std::vector<ProgramSlotDesc>& slots,
+		SamplerPreviewEngine& previewPlayer,
+		ProgramEditorBank& editorBank);
 	~ProgramGridComponent() override;
 
 	void paint(juce::Graphics& g) override;
@@ -22,14 +25,20 @@ public:
 	std::function<void()> onModified;
     
 	void addLayer(int midiNote, const std::string& sample = {});
+	void refreshRefRowPreviews();
 
 private:
 	enum Column {
 		kColPlay = 0,
 		kColNote,
 		kColSample,
+		kColRefPc,
+		kColRefNote,
+		kColRefProgram,
 		kColMode,
 		kColBus,
+		kColDispatch,
+		kColDispatchGroup,
 		kColVolume,
 		kColPitch,
 		kColPan,
@@ -39,14 +48,20 @@ private:
 		kColGranular,
 		kColDelete,
 		kColShow,
+		kColEdit,
 		kColCount
 	};
 
 	struct RowComponents {
 		std::unique_ptr<juce::Label> noteLabel;
 		std::unique_ptr<juce::Label> sampleLabel;
+		std::unique_ptr<juce::ComboBox> refPcCombo;
+		std::unique_ptr<juce::Label> refNoteLabel;
+		std::unique_ptr<juce::Label> refProgramLabel;
 		std::unique_ptr<juce::ComboBox> modeCombo;
 		std::unique_ptr<juce::ComboBox> busCombo;
+		std::unique_ptr<juce::ComboBox> dispatchCombo;
+		std::unique_ptr<juce::ComboBox> dispatchGroupCombo;
 		std::unique_ptr<juce::Label> volumeLabel;
 		std::unique_ptr<juce::Label> pitchLabel;
 		std::unique_ptr<juce::Label> panLabel;
@@ -56,6 +71,7 @@ private:
 		std::unique_ptr<juce::Label> granularSpeedLabel;
 		std::unique_ptr<juce::TextButton> deleteButton;
 		std::unique_ptr<juce::TextButton> showButton;
+		std::unique_ptr<juce::TextButton> editButton;
 		std::unique_ptr<juce::TextButton> playButton;
 
 		struct Cell {
@@ -77,8 +93,13 @@ private:
 	void bindComboBox(juce::ComboBox& combo, const juce::StringArray& options, int selectedIndex, std::function<void(int)> onSelected);
 	void setupNoteLabel(RowComponents& row, size_t rowIndex);
 	void setupSampleLabel(RowComponents& row, size_t rowIndex);
+	void setupRefPcCombo(RowComponents& row, size_t rowIndex);
+	void setupRefNoteLabel(RowComponents& row, size_t rowIndex);
+	void setupRefProgramLabel(RowComponents& row, size_t rowIndex);
 	void setupModeCombo(RowComponents& row, size_t rowIndex);
 	void setupBusCombo(RowComponents& row, size_t rowIndex);
+	void setupDispatchCombo(RowComponents& row, size_t rowIndex);
+	void setupDispatchGroupCombo(RowComponents& row, size_t rowIndex);
 	void setupVolumeLabel(RowComponents& row, size_t rowIndex);
 	void setupPitchLabel(RowComponents& row, size_t rowIndex);
 	void setupPanLabel(RowComponents& row, size_t rowIndex);
@@ -88,7 +109,10 @@ private:
 	void setupGranularSpeedLabel(RowComponents& row, size_t rowIndex);
 	void setupDeleteButton(RowComponents& row, size_t rowIndex);
 	void setupShowButton(RowComponents& row, size_t rowIndex);
+	void setupEditButton(RowComponents& row, size_t rowIndex);
 	void setupPlayButton(RowComponents& row, size_t rowIndex);
+	bool resolveRowSamplePath(size_t rowIndex, std::string& samplePath) const;
+	void openSampleEditPopup(size_t rowIndex, juce::Component& anchor);
 	static int modeToIndex(ProgramSlotMode mode);
 	static ProgramSlotMode indexToMode(int index);
 	static int playModeToIndex(ProgramSlotPlayMode mode);
@@ -97,6 +121,10 @@ private:
 	static MuteGroup indexToMuteGroup(int index);
 	static int busToIndex(MixBusIndex bus);
 	static MixBusIndex indexToBus(int index);
+	static int dispatchToIndex(SlotDispatch dispatch);
+	static SlotDispatch indexToDispatch(int index);
+	static int dispatchGroupToIndex(DispatchGroup group);
+	static DispatchGroup indexToDispatchGroup(int index);
 	juce::Colour normalRowBandColour(size_t rowIndex) const;
 	juce::Colour rowBackgroundColour(size_t rowIndex) const;
 	void collectRowCells(RowComponents& row);
@@ -107,8 +135,16 @@ private:
 	void applyTextButtonRowColour(juce::Button& button, const juce::Colour& background) const;
 	void applyToggleRowColour(juce::ToggleButton& toggle, const juce::Colour& background) const;
 	void deleteLayer(size_t row);
+	int refPcComboIndexForRow(size_t rowIndex) const;
+	juce::StringArray buildRefPcComboItems() const;
+	void updateRefProgramLabel(RowComponents& row, size_t rowIndex);
+	juce::String refSampleDisplayText(size_t rowIndex) const;
+	bool playableRefLayer(size_t rowIndex, ProgramSlotDesc& outLayer) const;
+	bool resolvedRefLayerForDisplay(size_t rowIndex, ProgramSlotDesc& outLayer) const;
+	void updateRefRowControlValues(size_t rowIndex);
 
 	std::vector<ProgramSlotDesc>& slots;
+	ProgramEditorBank& editorBank;
 	std::vector<RowComponents> rows;
 	std::vector<int> sampleNoteNumbers;
 	SamplerPreviewEngine& previewPlayer;

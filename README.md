@@ -15,3 +15,13 @@ In order to connect to Bela you can type :
 ```bash
 ssh root@bela.local
 ```
+
+## Sample editor
+
+Edit the programs and the samples in the browser (needs Node, nothing to build):
+
+```bash
+./scripts/edit.sh
+```
+
+Writing a sample keeps the previous version in `webeditor/backups/`.

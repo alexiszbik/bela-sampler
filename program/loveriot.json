@@ -1,0 +1,330 @@
+{
+  "tempo": 130,
+  "slots": [
+    {
+      "midiNote": 36,
+      "layers": [
+        {
+          "sample": "loveriot/lr_kick.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "kick"
+        }
+      ]
+    },
+    {
+      "midiNote": 37,
+      "layers": [
+        {
+          "sample": "loveriot/lr_snare.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "snare"
+        }
+      ]
+    },
+    {
+      "midiNote": 38,
+      "layers": [
+        {
+          "sample": "loveriot/lr_rim.wav",
+          "mode": "mono",
+          "volume": -8.0,
+          "bus": "snare"
+        }
+      ]
+    },
+    {
+      "midiNote": 39,
+      "layers": [
+        {
+          "sample": "loveriot/lr_clap.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "snare"
+        }
+      ]
+    },
+    {
+      "midiNote": 40,
+      "layers": [
+        {
+          "sample": "loveriot/lr_chat.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 41,
+      "layers": [
+        {
+          "sample": "loveriot/lr_ppKingA.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 42,
+      "layers": [
+        {
+          "sample": "loveriot/lr_ppKingB.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 43,
+      "layers": [
+        {
+          "sample": "loveriot/lr_ppKingC.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 44,
+      "layers": [
+        {
+          "sample": "loveriot/lr_stick.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "toms"
+        }
+      ]
+    },
+    {
+      "midiNote": 46,
+      "layers": [
+        {
+          "sample": "loveriot/lr_bongoHi.wav",
+          "mode": "mono",
+          "volume": -5.0,
+          "bus": "toms"
+        }
+      ]
+    },
+    {
+      "midiNote": 47,
+      "layers": [
+        {
+          "sample": "loveriot/lr_bongoLow.wav",
+          "mode": "mono",
+          "volume": -5.0,
+          "bus": "toms"
+        }
+      ]
+    },
+    {
+      "midiNote": 48,
+      "layers": [
+        {
+          "sample": "loveriot/lr_duh1.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 49,
+      "layers": [
+        {
+          "sample": "loveriot/lr_duh2.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 50,
+      "layers": [
+        {
+          "sample": "loveriot/lr_duh3.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 52,
+      "layers": [
+        {
+          "sample": "loveriot/lr_topA.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 54,
+      "layers": [
+        {
+          "sample": "loveriot/lr_boomDown.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 60,
+      "layers": [
+        {
+          "sample": "loveriot/lr_cutted.wav",
+          "mode": "mono",
+          "volume": -11.0
+        }
+      ]
+    },
+    {
+      "midiNote": 61,
+      "layers": [
+        {
+          "sample": "loveriot/lr_disco.wav",
+          "mode": "mono",
+          "volume": -3.0,
+          "bus": "sample"
+        }
+      ]
+    },
+    {
+      "midiNote": 62,
+      "layers": [
+        {
+          "sample": "loveriot/lr_strng.wav",
+          "mode": "mono",
+          "volume": -3.0,
+          "bus": "sample"
+        }
+      ]
+    },
+    {
+      "midiNote": 63,
+      "layers": [
+        {
+          "sample": "loveriot/lr_discoDrStereo.wav",
+          "mode": "mono",
+          "volume": -5.0
+        }
+      ]
+    },
+    {
+      "midiNote": 70,
+      "layers": [
+        {
+          "sample": "loveriot/lr_flangerRise.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 71,
+      "layers": [
+        {
+          "sample": "loveriot/lr_gong.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 72,
+      "layers": [
+        {
+          "sample": "loveriot/lr_hatStereoLoop.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 74,
+      "layers": [
+        {
+          "sample": "loveriot/lr_hou.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 75,
+      "layers": [
+        {
+          "sample": "loveriot/lr_loopTriangle.wav",
+          "mode": "mono",
+          "volume": -12.0
+        }
+      ]
+    },
+    {
+      "midiNote": 80,
+      "layers": [
+        {
+          "sample": "loveriot/lr_modSeq.wav",
+          "mode": "mono",
+          "volume": -9.0
+        }
+      ]
+    },
+    {
+      "midiNote": 81,
+      "layers": [
+        {
+          "sample": "loveriot/lr_jmjArp.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 84,
+      "layers": [
+        {
+          "sample": "loveriot/lr_riser2.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 85,
+      "layers": [
+        {
+          "sample": "loveriot/lr_cyril.wav",
+          "mode": "mono",
+          "volume": 3.0
+        }
+      ]
+    },
+    {
+      "midiNote": 86,
+      "layers": [
+        {
+          "sample": "loveriot/lr_doorSlam.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 87,
+      "layers": [
+        {
+          "mode": "mono",
+          "notesToStop": [52, 60, 72, 80]
+        }
+      ]
+    }
+  ]
+}

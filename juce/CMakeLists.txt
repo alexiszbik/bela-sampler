@@ -13,6 +13,7 @@ set(SAMPLER_EDITOR_SOURCES
     platform/ProgramSamplesExporter.cpp
     ../src/program/ProgramJson.cpp
     ../src/program/ProgramMapJson.cpp
+    ../src/program/ProgramEditorBank.cpp
     ../src/dsp/PitchHelper.cpp
     ../src/dsp/GainHelper.cpp
     ../src/dsp/PanHelper.cpp
@@ -20,12 +21,17 @@ set(SAMPLER_EDITOR_SOURCES
     ../src/playback/SamplePlayer.cpp
     ../src/playback/sample/Sample.cpp
     ../src/mix/MixBusNames.cpp
+    ../src/mix/QuadDispatch.cpp
     Source/SamplerDesktopPaths.cpp
     Source/SharedAudioFormatManager.cpp
     Source/SamplerPreviewEngine.cpp
     Source/PreviewAudioHost.cpp
     Source/ProgramGridComponent.cpp
+    Source/SampleFileFadeOut.cpp
+    Source/SampleEditActionsPopup.cpp
     Source/ProgramEditorWindow.cpp
+    Source/ProgramCreator.cpp
+    Source/ProgramRenamer.cpp
     Source/EditorRootComponent.cpp
     ../platform/meter/PreviewOutputLevels.cpp
     Source/meter/StereoPeakMeter.cpp

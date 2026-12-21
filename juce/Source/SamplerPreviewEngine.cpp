@@ -34,8 +34,18 @@ Program::Slot makePreviewSlot(const ProgramSlotDesc& desc, const Sample* sampleP
 	slot.volumeDb = desc.volumeDb;
 	slot.bus = desc.bus;
 	slot.pan = desc.pan;
+	slot.dispatch = desc.dispatch;
+	slot.dispatchGroup = desc.dispatchGroup;
 	return slot;
 }
+}
+
+QuadDispatch& SamplerPreviewEngine::dispatchStateFor(Program::Slot& slot) {
+	if(isDispatchGroupAssigned(slot.dispatchGroup)) {
+		return previewDispatchGroups[dispatchGroupIndex(slot.dispatchGroup)];
+	}
+
+	return previewLocalDispatchState;
 }
 
 void SamplerPreviewEngine::prepare(double inSampleRate, int inBlockSize) {
@@ -80,8 +90,8 @@ void SamplerPreviewEngine::playSlot(const ProgramSlotDesc& slotDesc, const juce:
 		return;
 	}
 
-	const Program::Slot slot = makePreviewSlot(slotDesc, &sample);
-	voice.playOn(slot, 127);
+	Program::Slot slot = makePreviewSlot(slotDesc, &sample);
+	voice.playOn(slot, 127, 2, dispatchStateFor(slot));
 
 	if(onSamplePreviewed) {
 		const std::string displayName = sample.getName().empty() ? slotDesc.sample : sample.getName();
@@ -96,7 +106,7 @@ void SamplerPreviewEngine::mixInto(float* const* output, int numChannels, int nu
 
 	for(int sampleIndex = 0; sampleIndex < numSamples; ++sampleIndex) {
 		float stereo[2] = {0.f, 0.f};
-		voice.nextSamples(stereo, 2, 2);
+		voice.nextSamples(stereo, 2);
 
 		if(output[0] != nullptr) {
 			output[0][sampleIndex] += stereo[0];
@@ -105,5 +115,11 @@ void SamplerPreviewEngine::mixInto(float* const* output, int numChannels, int nu
 		if(numChannels > 1 && output[1] != nullptr) {
 			output[1][sampleIndex] += stereo[1];
 		}
+	}
+}
+
+void SamplerPreviewEngine::invalidateCachedSample(const std::string& relativePath) {
+	if(loadedSamplePath == relativePath) {
+		loadedSamplePath.clear();
 	}
 }

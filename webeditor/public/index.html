@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bela sampler</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+	<select id="program" title="Programme"></select>
+	<label title="Tempo du programme : sert à la grille de la forme d'onde, pas aux effets">Tempo <input id="tempo" class="num"> BPM</label>
+	<button id="save" title="Cmd+S">Enregistrer</button>
+	<button id="addLayer" title="Ajoute un layer sur la note sélectionnée">+ Layer</button>
+	<button id="newProgram" title="Choisir un dossier de samples : un layer par sample à partir de la note 36, volume +6 dB">Nouveau programme</button>
+	<button id="exportHeader" title="Écrit les constantes de notes du programme dans un fichier .h">Exporter .h</button>
+	<button id="stop" title="Arrête la lecture — Échap">■ Stop</button>
+	<label><input type="checkbox" id="autoPlay" checked> Écoute auto</label>
+	<span id="sizes" title="Taille des fichiers WAV : samples du programme affiché · tous les samples de samplesfolder"></span>
+	<span id="message" role="status"></span>
+	<span class="hint">↑↓ choisir · Espace écouter · glisser sur un nombre pour le régler (Maj = fin) · Cmd+Z annuler · déposer un fichier audio pour l'importer</span>
+</header>
+
+<main>
+	<table>
+		<thead><tr>
+			<th></th><th>Note</th><th></th><th>Sample</th><th>Mode</th><th>Bus</th><th>Vol dB</th><th>Pitch</th><th>Pan</th>
+			<th>Mute</th><th>Stop</th><th>Dispatch</th><th>QuadDispatch</th><th>Rev</th><th>Lecture</th><th>Vitesse</th><th></th>
+		</tr></thead>
+		<tbody id="rows"></tbody>
+	</table>
+</main>
+
+<section id="editor">
+	<div class="bar">
+		<strong id="sampleName">Aucun sample</strong>
+		<span id="sampleInfo"></span>
+		<span id="sharedWith"></span>
+		<span class="spacer"></span>
+		<button id="reveal">Afficher dans le Finder</button>
+	</div>
+	<div id="view">
+		<canvas id="wave"></canvas>
+		<div id="meters" title="Sorties de la carte où va le layer écouté"></div>
+	</div>
+	<div class="bar" id="tools">
+		<button id="trim" title="Place le début et la fin autour du son">Couper les silences</button>
+		<button id="trimEnd" title="Place seulement la fin">Fin seulement</button>
+		<label>Seuil <input id="threshold" class="num" value="-60"> dB</label>
+		<i></i>
+		<label>Début <input id="start" class="num"> ms</label>
+		<label>Fin <input id="end" class="num"> ms</label>
+		<i></i>
+		<label>Fade in <input id="fadeIn" class="num"> ms</label>
+		<label>Fade out <input id="fadeOut" class="num"> ms</label>
+		<i></i>
+		<label><input type="checkbox" id="normalize"> Normaliser à</label>
+		<label><input id="targetDb" class="num"> dB</label>
+		<span id="gainInfo"></span>
+		<span class="spacer"></span>
+		<button id="reset">Réinitialiser</button>
+		<button id="revert" title="Remet la version du fichier d'avant la dernière écriture">Version précédente</button>
+		<button id="apply" class="primary" title="Écrit le WAV (l'ancienne version est gardée) — Entrée">Appliquer au fichier</button>
+	</div>
+</section>
+<datalist id="samples"></datalist>
+<input type="file" id="folderInput" webkitdirectory hidden>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

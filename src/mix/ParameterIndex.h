@@ -5,6 +5,8 @@ enum ParameterIndex {
 	Mute,
 	LowPassCutoff,
 	HiPassCutoff,
+	/*LowPassLfoAmount,*/
+	DelaySync,
     DelayTime,
     DelayFeedback,
 	DelayLevel,
@@ -14,4 +16,5 @@ enum ParameterIndex {
 	FlangerLevel,
 	RepeatState,
 	RepeatRate,
+	PanLfoAmount
 };
