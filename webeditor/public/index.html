@@ -8,9 +8,14 @@
 <body>
 <header>
 	<select id="program" title="Programme"></select>
+	<label title="Tempo du programme : sert à la grille de la forme d'onde, pas aux effets">Tempo <input id="tempo" class="num"> BPM</label>
 	<button id="save" title="Cmd+S">Enregistrer</button>
 	<button id="addLayer" title="Ajoute un layer sur la note sélectionnée">+ Layer</button>
+	<button id="newProgram" title="Choisir un dossier de samples : un layer par sample à partir de la note 36, volume +6 dB">Nouveau programme</button>
+	<button id="exportHeader" title="Écrit les constantes de notes du programme dans un fichier .h">Exporter .h</button>
+	<button id="stop" title="Arrête la lecture — Échap">■ Stop</button>
 	<label><input type="checkbox" id="autoPlay" checked> Écoute auto</label>
+	<span id="sizes" title="Taille des fichiers WAV : samples du programme affiché · tous les samples de samplesfolder"></span>
 	<span id="message" role="status"></span>
 	<span class="hint">↑↓ choisir · Espace écouter · glisser sur un nombre pour le régler (Maj = fin) · Cmd+Z annuler · déposer un fichier audio pour l'importer</span>
 </header>
@@ -33,7 +38,10 @@
 		<span class="spacer"></span>
 		<button id="reveal">Afficher dans le Finder</button>
 	</div>
-	<canvas id="wave"></canvas>
+	<div id="view">
+		<canvas id="wave"></canvas>
+		<div id="meters" title="Sorties de la carte où va le layer écouté"></div>
+	</div>
 	<div class="bar" id="tools">
 		<button id="trim" title="Place le début et la fin autour du son">Couper les silences</button>
 		<button id="trimEnd" title="Place seulement la fin">Fin seulement</button>
@@ -55,6 +63,7 @@
 	</div>
 </section>
 <datalist id="samples"></datalist>
+<input type="file" id="folderInput" webkitdirectory hidden>
 <script type="module" src="/app.js"></script>
 </body>
 </html>

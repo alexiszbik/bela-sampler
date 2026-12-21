@@ -3,6 +3,7 @@ import { clampEdit, fadeGain, normalizeGain } from './edit.js';
 
 const kBlock = 256;
 const kHandle = 9;
+const kGridMinGap = 6; // pixels
 
 export class Waveform {
 	constructor(canvas, { onEdit, onEditDone, onSeek }) {
@@ -10,6 +11,7 @@ export class Waveform {
 		Object.assign(this, { onEdit, onEditDone, onSeek });
 		this.base = document.createElement('canvas');
 		this.playhead = null;
+		this.grid = null; // { beat: length of a beat in samples, beatsPerBar }
 		new ResizeObserver(() => this.draw()).observe(canvas);
 		canvas.addEventListener('pointerdown', event => this.pointerDown(event));
 		canvas.addEventListener('pointermove', event => {
@@ -105,6 +107,23 @@ export class Waveform {
 		this.drawPlayhead();
 	}
 
+	// Tempo grid, counted from the start of the sample: a clear line on bars, a fainter one on quarter notes.
+	// Lines that would be too close are left out (quarters first, then every other bar).
+	drawGrid(g, width, height) {
+		if (!this.grid || !(this.grid.beat > 0)) return;
+		const { beat, beatsPerBar } = this.grid;
+		const origin = this.edit.start;
+		const beatWidth = beat / (this.view.to - this.view.from) * width;
+		let barsPerLine = 1;
+		while (beatWidth * beatsPerBar * barsPerLine < kGridMinGap) barsPerLine *= 2;
+		const beatsPerLine = beatWidth >= kGridMinGap ? 1 : beatsPerBar * barsPerLine;
+		const first = Math.ceil((this.view.from - origin) / beat / beatsPerLine) * beatsPerLine;
+		for (let index = first; origin + index * beat <= this.view.to; index += beatsPerLine) {
+			g.fillStyle = index % beatsPerBar === 0 ? '#ffffffc0' : '#ffffff66';
+			g.fillRect(Math.round(this.toX(origin + index * beat)), 0, 1, height);
+		}
+	}
+
 	// The waveform is kept in a separate canvas: only the playhead is redrawn during playback.
 	drawPlayhead() {
 		const { canvas, base } = this;
@@ -150,6 +169,8 @@ export class Waveform {
 				g.fillRect(x, top, 1, Math.max(1, bottom - top));
 			}
 		});
+
+		this.drawGrid(g, width, height);
 
 		const startX = this.toX(edit.start);
 		const endX = this.toX(edit.end);

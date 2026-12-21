@@ -85,7 +85,28 @@ const routes = {
 		const samples = entries
 			.filter(name => /\.wav$/i.test(name) && !path.basename(name).startsWith('.'))
 			.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-		return { programs, samples };
+		// File sizes in bytes, in the same order as samples
+		const sizes = await Promise.all(samples.map(async name => (await fs.stat(path.join(dirs.samples, name))).size));
+		return { programs, samples, sizes };
+	},
+
+	// Creates the program file and adds it to the map on the next free PC.
+	'POST /api/new-program': async (req, query) => {
+		const name = query.get('file');
+		if (!/^[a-z0-9_-]+\.json$/.test(name ?? '') || name === 'program_map.json') throw new HttpError(400, 'Nom de programme invalide');
+		const file = inside(dirs.program, name, '.json');
+		const body = await readBody(req);
+		try { JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'JSON invalide'); }
+		const mapFile = path.join(dirs.program, 'program_map.json');
+		const map = JSON.parse(await fs.readFile(mapFile, 'utf8'));
+		if (map.programs.some(entry => entry.file === name)) throw new HttpError(409, `Le programme ${name} existe déjà`);
+		await fs.writeFile(file, body, { flag: 'wx' }).catch(error => {
+			throw error.code === 'EEXIST' ? new HttpError(409, `Le fichier ${name} existe déjà`) : error;
+		});
+		const pc = Math.max(-1, ...map.programs.map(entry => entry.pc)) + 1;
+		map.programs.push({ pc, file: name });
+		await writeAtomic(mapFile, JSON.stringify(map, null, 2).replaceAll('\n', '\r\n'));
+		return { pc, file: name, version: await versionOf(file) };
 	},
 
 	'PUT /api/program': async (req, query) => {

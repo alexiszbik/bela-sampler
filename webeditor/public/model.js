@@ -14,6 +14,11 @@ const defaults = {
 };
 const floatKeys = new Set(['volume', 'pitch', 'pan', 'granularSpeed']);
 
+export const kDefaultTempo = 120;
+export const kBeatsPerBar = 4;
+// Tempo of a program file in BPM; files written before the tempo existed get the default.
+export const tempoFromJson = data => (Number.isFinite(data.tempo) && data.tempo > 0 ? data.tempo : kDefaultTempo);
+
 export const isRef = layer => layer.refPc !== undefined;
 export const newLayer = (midiNote, sample = '') => ({ ...defaults, notesToStop: [], midiNote, sample });
 
@@ -53,7 +58,7 @@ export function parseNotesToStop(text) {
 	return [...new Set(notes)].sort((a, b) => a - b);
 }
 
-export function toJsonText(layers) {
+export function toJsonText(layers, tempo = kDefaultTempo) {
 	const notes = [...new Set(layers.map(layer => layer.midiNote))];
 	const slots = notes.map(note => {
 		const blocks = layers.filter(layer => layer.midiNote === note).map(layer => {
@@ -62,7 +67,7 @@ export function toJsonText(layers) {
 		});
 		return `    {\n      "midiNote": ${note},\n      "layers": [\n${blocks.join(',\n')}\n      ]\n    }`;
 	});
-	return `{\n  "slots": [\n${slots.join(',\n')}\n  ]\n}`.replaceAll('\n', '\r\n');
+	return `{\n  "tempo": ${tempo},\n  "slots": [\n${slots.join(',\n')}\n  ]\n}`.replaceAll('\n', '\r\n');
 }
 
 // The C++ parser rejects the whole file in these cases.
@@ -85,3 +90,57 @@ export function resolveLayer(layer, programs) {
 
 const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export const noteName = note => noteNames[note % 12] + (Math.floor(note / 12) - 2);
+
+// --- Header of note constants, same text as juce/platform/ProgramSamplesExporter.cpp ---
+
+const lower = text => text.replace(/[A-Z]/g, letter => letter.toLowerCase());
+const capitalize = text => lower(text).replace(/^[a-z]/, letter => letter.toUpperCase());
+const stem = path => path.slice(path.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '');
+
+function identifier(samplePath) {
+	const [first = '', ...others] = stem(samplePath).split(/[_\- ]/).filter(Boolean);
+	const camel = lower(first) + others.map(capitalize).join('');
+	const clean = (/^\d/.test(camel) ? `n${camel}` : camel).replace(/[^A-Za-z0-9_]/g, '');
+	if (!clean) return 'sample';
+	return /^\d/.test(clean) ? `n${clean}` : clean;
+}
+
+export const headerNamespace = programName => capitalize(programName) || 'Program';
+export const headerFileName = programName => `${headerNamespace(programName)}Samples.h`;
+
+// null when the program has no sample.
+export function toHeaderText(program, programs) {
+	const used = new Map();
+	const lines = program.layers.flatMap(layer => {
+		const sample = resolveLayer(layer, programs)?.sample;
+		if (!sample) return [];
+		const base = identifier(sample);
+		const count = (used.get(base) ?? 0) + 1;
+		used.set(base, count);
+		return [`constexpr uint8_t ${count === 1 ? base : base + count} = ${layer.midiNote};\n\n`];
+	});
+	if (!lines.length) return null;
+	return `#pragma once\n\n#include <cstdint>\n\nnamespace ${headerNamespace(program.name)} {\n\n${lines.join('')}}\n`;
+}
+
+// --- New program from a folder of samples, like juce/Source/ProgramCreator.cpp ---
+
+export const kFirstNote = 36;
+export const kNewProgramVolume = 6;
+const audioFile = /\.(wav|aiff?|mp3|flac|ogg|m4a)$/i;
+
+// Audio files directly in the folder, in natural order, one per name (the WAV when there are several formats).
+// names: file names; returns indexes into names.
+export function pickFolderSamples(names) {
+	const byStem = new Map();
+	names.forEach((name, index) => {
+		if (name.startsWith('.') || !audioFile.test(name)) return;
+		const key = stem(name).toLowerCase();
+		if (!byStem.has(key) || (/\.wav$/i.test(name) && !/\.wav$/i.test(names[byStem.get(key)]))) byStem.set(key, index);
+	});
+	return [...byStem.values()]
+		.sort((a, b) => names[a].localeCompare(names[b], undefined, { numeric: true, sensitivity: 'base' }))
+		.slice(0, 127 - kFirstNote + 1);
+}
+
+export const newProgramLayers = samplePaths => samplePaths.map((path, i) => ({ ...newLayer(kFirstNote + i, path), volume: kNewProgramVolume }));

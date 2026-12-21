@@ -39,7 +39,16 @@ tr.edited .sample { font-style: italic; text-decoration: underline dotted var(--
 #sampleName { font-size: 14px; }
 #sampleInfo, #gainInfo { color: var(--dim); font-variant-numeric: tabular-nums; }
 #sharedWith { color: var(--accent); }
-#wave { flex: 1; min-height: 0; width: 100%; display: block; background: #121315; touch-action: none; }
+#view { flex: 1; min-height: 0; display: flex; }
+#wave { flex: 1; min-width: 0; height: 100%; display: block; background: #121315; touch-action: none; }
+#sizes { color: var(--dim); font-variant-numeric: tabular-nums; }
+#meters { display: flex; gap: 3px; padding: 0 10px; }
+#meters > div { width: 30px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--dim); font-size: 10px; white-space: nowrap; }
+#meters > div:nth-child(5) { margin-left: 8px; }
+#meters .track { flex: 1; width: 12px; background: #121315; border: 1px solid var(--line); display: flex; flex-direction: column-reverse; }
+#meters .level { background: var(--accent); }
+#meters .level.clip { background: var(--bad); }
+#meters .on { color: var(--text); }
 #tools i { width: 1px; height: 18px; background: var(--line); }
 .spacer { flex: 1; }
 body.dropping main { outline: 2px dashed var(--accent); outline-offset: -6px; }

@@ -1,15 +1,31 @@
 // Single preview voice, same gains as SamplerPreviewEngine / SamplerVoice in stereo.
 import { dbToGain, renderEdit, renderGranular } from './edit.js';
+import { balance, outputGains, outputNames, resolveQuad } from './routing.js';
 
 let context = null;
 let voice = null;
+let meters = null; // One analyser per output of the board
+const meterData = new Float32Array(1024);
 
 export function audioContext() {
 	context ??= new AudioContext({ sampleRate: 44100, latencyHint: 'interactive' });
 	return context;
 }
 
-const balance = pan => ((100 - Math.max(0, Math.min(100, pan))) / 100) ** 2;
+// The meters show where the layer goes on the board. What is heard stays the stereo preview.
+function meterInputs() {
+	if (!meters) {
+		// Analysers are kept running by a silent connection to the output.
+		const silence = new GainNode(context, { gain: 0 });
+		silence.connect(context.destination);
+		meters = outputNames.map(() => {
+			const analyser = new AnalyserNode(context, { fftSize: meterData.length, channelCount: 1, channelCountMode: 'explicit' });
+			analyser.connect(silence);
+			return analyser;
+		});
+	}
+	return meters;
+}
 
 function gainsFor(layer, isMono) {
 	const gain = dbToGain(layer.volume) * (layer.dispatch === 'all' ? 0.707 : 0.501);
@@ -22,6 +38,7 @@ export function stop() {
 	voice.source.onended = null;
 	voice.source.stop();
 	voice.output.disconnect();
+	voice.meterNodes.forEach(node => node.disconnect());
 	voice = null;
 }
 
@@ -52,6 +69,13 @@ export function play(layer, wav, edit, from = null) {
 		node.connect(output, 0, side);
 		return node;
 	});
+	const quad = resolveQuad(layer, isMono);
+	const meterNodes = outputGains(layer, isMono, quad).map(({ output, side, gain }) => {
+		const node = new GainNode(ctx, { gain });
+		splitter.connect(node, side);
+		node.connect(meterInputs()[output]);
+		return node;
+	});
 	source.connect(splitter);
 	output.connect(ctx.destination);
 
@@ -63,9 +87,9 @@ export function play(layer, wav, edit, from = null) {
 		if (layer.reversed) offset = length - 1 - offset;
 	}
 	source.start(0, offset / rate / wav.sampleRate * (isGranular ? 1 : rate));
-	source.onended = () => { voice = null; };
+	source.onended = () => { if (voice?.source === source) stop(); };
 	voice = {
-		layer, source, sides, output, isMono, isGranular, length, rate, offset, time: ctx.currentTime,
+		layer, source, sides, output, meterNodes, quad, isMono, isGranular, length, rate, offset, time: ctx.currentTime,
 		start: edit.start, sampleRate: wav.sampleRate, reversed: layer.reversed, loop: layer.mode === 'gate',
 	};
 }
@@ -77,6 +101,9 @@ export function updateLive(layer) {
 	if (!isPlaying(layer)) return;
 	gainsFor(layer, voice.isMono).forEach((gain, side) => {
 		voice.sides[side].gain.setTargetAtTime(gain, context.currentTime, 0.005);
+	});
+	outputGains(layer, voice.isMono, voice.quad).forEach(({ gain }, i) => {
+		voice.meterNodes[i]?.gain.setTargetAtTime(gain, context.currentTime, 0.005);
 	});
 	if (voice.isGranular) return;
 	advance();
@@ -96,4 +123,13 @@ export function playhead() {
 	advance();
 	const offset = voice.loop ? voice.offset % voice.length : Math.min(voice.offset, voice.length);
 	return voice.start + (voice.reversed ? voice.length - offset : offset);
+}
+
+// Peak of each output of the board, 1 is full scale.
+export function outputLevels() {
+	if (!voice || !meters) return outputNames.map(() => 0);
+	return meters.map(analyser => {
+		analyser.getFloatTimeDomainData(meterData);
+		return meterData.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+	});
 }

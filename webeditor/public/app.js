@@ -1,6 +1,7 @@
 import { parseWav, writeWav } from './wav.js';
 import { clampEdit, defaultEdit, findSound, gainToDb, isIdentity, normalizeGain, renderEdit } from './edit.js';
-import { fromJson, isRef, newLayer, noteName, options, parseNotesToStop, resolveLayer, sortByNote, toJsonText, validate } from './model.js';
+import { fromJson, headerFileName, isRef, kBeatsPerBar, kDefaultTempo, kFirstNote, newLayer, newProgramLayers, noteName, options, parseNotesToStop, pickFolderSamples, resolveLayer, sortByNote, tempoFromJson, toHeaderText, toJsonText, validate } from './model.js';
+import { outputNames } from './routing.js';
 import * as player from './player.js';
 import { Waveform } from './waveform.js';
 
@@ -8,6 +9,7 @@ const ui = Object.fromEntries([...document.querySelectorAll('[id]')].map(element
 
 let programs = [];
 let samplePaths = [];
+const sizes = new Map(); // path -> size of the file in bytes
 let program = null;
 let selected = null;
 let lastPlayed = null;
@@ -42,7 +44,10 @@ const guarded = action => async (...args) => {
 
 async function fetchSample(path) {
 	const response = await api('GET', 'sample', { path });
-	const wav = parseWav(await response.arrayBuffer());
+	const bytes = await response.arrayBuffer();
+	sizes.set(path, bytes.byteLength);
+	refreshSizes();
+	const wav = parseWav(bytes);
 	if (!wav.length) throw new Error(`${path} est vide`);
 	const sample = {
 		path, wav, edit: defaultEdit(wav.length),
@@ -59,6 +64,15 @@ function loadSample(path) {
 		samples.set(path, promise);
 	}
 	return samples.get(path);
+}
+
+// Megabytes as shown by the Finder
+const formatMb = bytes => `${(bytes / 1e6).toFixed(1)} Mo`;
+
+function refreshSizes() {
+	const used = new Set(program?.layers.map(layer => resolveLayer(layer, programs)?.sample).filter(Boolean));
+	const sum = paths => [...paths].reduce((total, path) => total + (sizes.get(path) ?? 0), 0);
+	ui.sizes.textContent = `Programme ${formatMb(sum(used))} · Total ${formatMb(sum(sizes.keys()))}`;
 }
 
 const isEdited = path => loaded.has(path) && !isIdentity(loaded.get(path).edit, loaded.get(path).wav.length);
@@ -84,7 +98,7 @@ function togglePlay(layer) {
 // Same key in a row (dragging a value) makes a single undo step.
 function change(key, action) {
 	if (key === null || key !== program.lastChange) {
-		program.undo.push({ layers: structuredClone(program.layers), index: program.layers.indexOf(selected) });
+		program.undo.push({ layers: structuredClone(program.layers), tempo: program.tempo, index: program.layers.indexOf(selected) });
 	}
 	program.lastChange = key;
 	action();
@@ -96,13 +110,15 @@ function undo() {
 	if (!step) return;
 	player.stop();
 	program.layers = step.layers;
+	program.tempo = step.tempo;
 	program.lastChange = null;
+	showTempo();
 	renderRows();
 	select(program.layers[step.index] ?? program.layers[0]);
 	refreshDirty();
 }
 
-const isDirty = item => toJsonText(item.layers) !== item.saved;
+const isDirty = item => toJsonText(item.layers, item.tempo) !== item.saved;
 
 function refreshDirty() {
 	const count = programs.filter(isDirty).length;
@@ -121,7 +137,7 @@ const save = guarded(async () => {
 	writing = true;
 	try {
 		for (const item of dirty) {
-			const text = toJsonText(item.layers);
+			const text = toJsonText(item.layers, item.tempo);
 			item.version = (await apiJson('PUT', 'program', { file: item.file }, text, item.version)).version;
 			item.saved = text;
 		}
@@ -200,6 +216,7 @@ function refreshRows() {
 		ui.rows.children[i].classList.toggle('selected', layer === selected);
 		ui.rows.children[i].classList.toggle('edited', isEdited(path));
 	});
+	refreshSizes();
 }
 
 function buildRow(layer) {
@@ -241,7 +258,7 @@ function buildRow(layer) {
 	const choice = (key, values) => {
 		const input = element('select');
 		values.forEach(value => input.append(new Option(value || '–', value, false, value === layer[key])));
-		const dim = () => input.classList.toggle('default', key !== 'mode' && layer[key] === values[0]);
+		const dim = () => input.classList.toggle('default', !['mode', 'bus', 'dispatch'].includes(key) && layer[key] === values[0]);
 		input.addEventListener('change', () => {
 			change(null, () => { layer[key] = input.value; });
 			dim();
@@ -281,7 +298,7 @@ function buildRow(layer) {
 		cell(choice('mode', options.mode));
 		cell(choice('bus', options.bus));
 		cell(number('volume', { min: -80, max: 24, step: 0.5, fine: 0.1 }));
-		cell(number('pitch', { min: -48, max: 48, step: 1, fine: 0.1 }));
+		cell(number('pitch', { min: -48, max: 48, step: 1, fine: 0.1, onSet: () => refreshEdit() }));
 		cell(number('pan', { min: -100, max: 100, step: 5, fine: 1 }));
 		cell(choice('muteGroup', options.group));
 		const notesToStop = element('input', {
@@ -342,6 +359,7 @@ function openProgram(index) {
 	lastPlayed = null;
 	program = programs[index];
 	ui.program.selectedIndex = index;
+	showTempo();
 	renderRows();
 	select(program.layers[0] ?? null);
 	document.querySelector('main').scrollTop = 0;
@@ -357,6 +375,23 @@ const waveform = new Waveform(ui.wave, {
 
 function listenToEdit() {
 	if (selected && ui.autoPlay.checked) guarded(play)(selected);
+}
+
+// Tempo of the program: only used for the grid of the waveform, the effects keep their own tempo.
+const showTempo = numberField(ui.tempo, {
+	min: () => 20, max: () => 300, step: 1, fine: 0.1, digits: 1,
+	get: () => program?.tempo ?? kDefaultTempo,
+	set: value => {
+		if (!program || value === program.tempo) return;
+		change('tempo', () => { program.tempo = value; });
+		refreshEdit();
+	},
+});
+
+// Length of a beat in samples of the file: a pitched layer reads the file faster or slower.
+function beatLength(sample) {
+	const pitch = (selected && resolveLayer(selected, programs)?.pitch) ?? 0;
+	return sample.wav.sampleRate * 60 / program.tempo * 2 ** (pitch / 12);
 }
 
 const toMs = (sample, position) => position / sample.wav.sampleRate * 1000;
@@ -408,6 +443,7 @@ function showSample() {
 
 function refreshEdit() {
 	const sample = selectedSample();
+	waveform.grid = sample ? { beat: beatLength(sample), beatsPerBar: kBeatsPerBar } : null;
 	waveform.setSample(sample?.wav, sample?.edit);
 	editFields.forEach(show => show());
 	ui.normalize.checked = sample?.edit.normalize ?? false;
@@ -483,24 +519,134 @@ async function toSampleFile(file) {
 	return writeWav({ channels, sampleRate: buffer.sampleRate, bits: 16 });
 }
 
+// Copies a file into samplesfolder and returns its path there.
+async function importSample(folder, file) {
+	const path = `${folder}/${file.name.replace(/\.[^.]+$/, '')}.wav`;
+	const bytes = await toSampleFile(file);
+	await api('POST', 'import', { path }, bytes);
+	samplePaths.push(path);
+	sizes.set(path, bytes.byteLength);
+	ui.samples.append(new Option(path));
+	return path;
+}
+
 const importFiles = guarded(async files => {
 	const known = program.layers.find(layer => layer.sample)?.sample;
 	const folder = known?.includes('/') ? known.slice(0, known.lastIndexOf('/')) : program.name;
 	for (const file of files) {
-		const path = `${folder}/${file.name.replace(/\.[^.]+$/, '')}.wav`;
-		await api('POST', 'import', { path }, await toSampleFile(file));
-		samplePaths.push(path);
-		ui.samples.append(new Option(path));
+		const path = await importSample(folder, file);
 		addLayer(path);
 		message(`Importé : ${path}`);
 	}
 });
+
+// --- New program and header export ---
+
+function addProgram({ pc, file, version, data }) {
+	const layers = fromJson(data);
+	const tempo = tempoFromJson(data);
+	programs.push({ pc, file, version, name: file.replace(/\.json$/, ''), layers, tempo, saved: toJsonText(layers, tempo), undo: [], lastChange: null });
+	ui.program.append(new Option());
+}
+
+// One layer per sample of the chosen folder. Samples that are already in samplesfolder under the same folder name are used as they are.
+const createProgram = guarded(async files => {
+	if (writing || !files.length) return;
+	const folder = files[0].webkitRelativePath.split('/')[0];
+	const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
+	const picked = pickFolderSamples(direct.map(file => file.name)).map(index => direct[index]);
+	if (!picked.length) throw new Error(`Aucun sample dans ${folder}`);
+	const name = folder.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+	if (!name) throw new Error(`Le nom du dossier ${folder} ne donne pas de nom de programme`);
+	if (programs.some(item => item.name === name)) throw new Error(`Le programme ${name} existe déjà`);
+
+	writing = true;
+	try {
+		const paths = [];
+		for (const [i, file] of picked.entries()) {
+			message(`Import ${i + 1}/${picked.length} : ${file.name}`);
+			const target = `${folder}/${file.name.replace(/\.[^.]+$/, '')}.wav`.toLowerCase();
+			paths.push(samplePaths.find(path => path.toLowerCase() === target) ?? await importSample(folder, file));
+		}
+		const text = toJsonText(newProgramLayers(paths));
+		const created = await apiJson('POST', 'new-program', { file: `${name}.json` }, text);
+		addProgram({ ...created, data: JSON.parse(text) });
+		refreshDirty();
+		openProgram(programs.length - 1);
+		message(`Programme créé : ${name} (PC ${created.pc}, ${paths.length} samples à partir de la note ${kFirstNote})`);
+	} finally {
+		writing = false;
+	}
+});
+
+const exportHeader = guarded(async () => {
+	const text = toHeaderText(program, programs);
+	if (!text) throw new Error(`${program.name} : aucun sample à exporter`);
+	const fileName = headerFileName(program.name);
+	if (window.showSaveFilePicker) {
+		let handle;
+		try {
+			handle = await showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'Header C++', accept: { 'text/x-c': ['.h'] } }] });
+		} catch (error) {
+			if (error.name === 'AbortError') return;
+			throw error;
+		}
+		const writable = await handle.createWritable();
+		await writable.write(text);
+		await writable.close();
+		message(`Exporté : ${handle.name}`);
+	} else {
+		const link = element('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: fileName });
+		link.click();
+		URL.revokeObjectURL(link.href);
+		message(`Exporté dans les téléchargements : ${fileName}`);
+	}
+});
+
+function stopPlayback() {
+	lastPlayed = null;
+	player.stop();
+}
+
+// --- Output meters ---
+
+const kMeterFloorDb = -48;
+const meterViews = outputNames.map((name, i) => {
+	const level = element('div', { className: 'level' });
+	const track = element('div', { className: 'track' });
+	const number = element('span', { textContent: i + 1 });
+	const view = element('div', { title: `Sortie ${i + 1} : ${name}` });
+	track.append(level);
+	view.append(track, number, element('span', { textContent: name.replace('Front ', 'F').replace('Rear ', 'R') }));
+	ui.meters.append(view);
+	return { level, number, value: 0 };
+});
+
+function refreshMeters() {
+	player.outputLevels().forEach((peak, i) => {
+		const view = meterViews[i];
+		// Fast attack, slow release
+		view.value = Math.max(peak, view.value * 0.85);
+		const db = view.value > 0 ? gainToDb(view.value) : -Infinity;
+		view.level.style.height = `${Math.max(0, Math.min(1, 1 - db / kMeterFloorDb)) * 100}%`;
+		view.level.classList.toggle('clip', view.value > 1);
+		view.number.classList.toggle('on', db > kMeterFloorDb);
+	});
+}
 
 // --- Events ---
 
 ui.program.addEventListener('change', () => { openProgram(ui.program.selectedIndex); ui.program.blur(); });
 ui.save.addEventListener('click', save);
 ui.addLayer.addEventListener('click', () => addLayer());
+ui.newProgram.addEventListener('click', () => ui.folderInput.click());
+ui.folderInput.addEventListener('change', () => {
+	const files = [...ui.folderInput.files];
+	ui.folderInput.value = '';
+	createProgram(files);
+});
+ui.exportHeader.addEventListener('click', exportHeader);
+ui.stop.addEventListener('click', stopPlayback);
 ui.trim.addEventListener('click', () => trim(['start', 'end']));
 ui.trimEnd.addEventListener('click', () => trim(['end']));
 ui.normalize.addEventListener('change', () => editSample(({ edit }) => { edit.normalize = ui.normalize.checked; }));
@@ -514,6 +660,7 @@ addEventListener('keydown', event => {
 	const isText = event.target.matches('input:not([type=checkbox])');
 	if (command && event.key === 's') { event.preventDefault(); document.activeElement.blur(); save(); return; }
 	if (command && event.key === 'z' && !event.shiftKey && !isText) { event.preventDefault(); undo(); return; }
+	if (event.key === 'Escape') { stopPlayback(); return; }
 	if (command || isText || event.target.matches('select')) return;
 	if (event.key === ' ') {
 		event.preventDefault();
@@ -555,18 +702,16 @@ addEventListener('beforeunload', event => {
 	if (program) {
 		program.layers.forEach((layer, i) => ui.rows.children[i]?.classList.toggle('playing', position !== null && layer === lastPlayed));
 	}
+	refreshMeters();
 	requestAnimationFrame(frame);
 })();
 
 guarded(async () => {
 	const state = await apiJson('GET', 'state');
 	samplePaths = state.samples;
+	samplePaths.forEach((path, i) => sizes.set(path, state.sizes[i]));
 	ui.samples.append(...samplePaths.map(path => new Option(path)));
-	programs = state.programs.map(({ pc, file, version, data }) => {
-		const layers = fromJson(data);
-		return { pc, file, version, name: file.replace(/\.json$/, ''), layers, saved: toJsonText(layers), undo: [], lastChange: null };
-	});
-	ui.program.append(...programs.map(() => new Option()));
+	state.programs.forEach(addProgram);
 	refreshDirty();
 	openProgram(0);
 })();
