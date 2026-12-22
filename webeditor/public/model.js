@@ -1,4 +1,4 @@
-// Program data: same JSON layout as juce/platform/ProgramWriter.cpp.
+// Program data: the JSON layout read by src/program/ProgramJson.cpp.
 
 export const options = {
 	mode: ['poly', 'mono', 'gate'],
@@ -91,7 +91,7 @@ export function resolveLayer(layer, programs) {
 const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export const noteName = note => noteNames[note % 12] + (Math.floor(note / 12) - 2);
 
-// --- Header of note constants, same text as juce/platform/ProgramSamplesExporter.cpp ---
+// --- Header of note constants for GigaSeq ---
 
 const lower = text => text.replace(/[A-Z]/g, letter => letter.toLowerCase());
 const capitalize = text => lower(text).replace(/^[a-z]/, letter => letter.toUpperCase());
@@ -108,22 +108,30 @@ function identifier(samplePath) {
 export const headerNamespace = programName => capitalize(programName) || 'Program';
 export const headerFileName = programName => `${headerNamespace(programName)}Samples.h`;
 
-// null when the program has no sample.
+// Name of a layer without sample, from what it does: muteA, stop40_41.
+function actionIdentifier(layer) {
+	if (layer.muteGroup) return `mute${layer.muteGroup}`;
+	if (layer.notesToStop.length) return `stop${layer.notesToStop.join('_')}`;
+	return null;
+}
+
+// One constant per layer, also for the layers without sample. null when there is nothing to export.
 export function toHeaderText(program, programs) {
 	const used = new Map();
 	const lines = program.layers.flatMap(layer => {
-		const sample = resolveLayer(layer, programs)?.sample;
-		if (!sample) return [];
-		const base = identifier(sample);
+		const real = resolveLayer(layer, programs);
+		const base = real && (real.sample ? identifier(real.sample) : actionIdentifier(real));
+		if (!base) return [];
 		const count = (used.get(base) ?? 0) + 1;
 		used.set(base, count);
 		return [`constexpr uint8_t ${count === 1 ? base : base + count} = ${layer.midiNote};\n\n`];
 	});
 	if (!lines.length) return null;
-	return `#pragma once\n\n#include <cstdint>\n\nnamespace ${headerNamespace(program.name)} {\n\n${lines.join('')}}\n`;
+	// CRLF like the headers already in GigaSeq, so that git only shows the lines that changed.
+	return `#pragma once\n\n#include <cstdint>\n\nnamespace ${headerNamespace(program.name)} {\n\n${lines.join('')}}\n`.replaceAll('\n', '\r\n');
 }
 
-// --- New program from a folder of samples, like juce/Source/ProgramCreator.cpp ---
+// --- New program from a folder of samples ---
 
 export const kFirstNote = 36;
 export const kNewProgramVolume = 6;

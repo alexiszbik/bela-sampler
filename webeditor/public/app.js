@@ -68,11 +68,18 @@ function loadSample(path) {
 
 // Megabytes as shown by the Finder
 const formatMb = bytes => `${(bytes / 1e6).toFixed(1)} Mo`;
+// Size of one file: kilobytes under a megabyte, so that small samples do not all show 0.0 Mo
+const formatSize = bytes => (bytes === undefined ? '–' : bytes < 999.5e3 ? `${Math.max(1, Math.round(bytes / 1e3))} ko` : formatMb(bytes));
 
 function refreshSizes() {
 	const used = new Set(program?.layers.map(layer => resolveLayer(layer, programs)?.sample).filter(Boolean));
 	const sum = paths => [...paths].reduce((total, path) => total + (sizes.get(path) ?? 0), 0);
 	ui.sizes.textContent = `Programme ${formatMb(sum(used))} · Total ${formatMb(sum(sizes.keys()))}`;
+	program?.layers.forEach((layer, i) => {
+		const cell = ui.rows.children[i]?.querySelector('td.size');
+		const path = resolveLayer(layer, programs)?.sample;
+		if (cell) cell.textContent = path ? formatSize(sizes.get(path)) : '';
+	});
 }
 
 const isEdited = path => loaded.has(path) && !isIdentity(loaded.get(path).edit, loaded.get(path).wav.length);
@@ -278,7 +285,7 @@ function buildRow(layer) {
 
 	if (isRef(layer)) {
 		const td = cell(null, 'ref');
-		td.colSpan = 13;
+		td.colSpan = 14;
 		const target = element('span');
 		const showTarget = () => { target.textContent = ` ${resolveLayer(layer, programs)?.sample ?? 'introuvable'}`; };
 		const config = { min: 0, max: 127, step: 1, digits: 0, onSet: showTarget, done: () => select(layer, false) };
@@ -295,6 +302,7 @@ function buildRow(layer) {
 		});
 		mark();
 		cell(sample);
+		cell(null, 'size');
 		cell(choice('mode', options.mode));
 		cell(choice('bus', options.bus));
 		cell(number('volume', { min: -80, max: 24, step: 0.5, fine: 0.1 }));
@@ -344,9 +352,12 @@ function select(layer, listen = false) {
 	if (listen && layer && ui.autoPlay.checked) guarded(play)(layer);
 }
 
+const kNewLayerVolume = -6; // dB
+
 function addLayer(sample = '') {
-	const note = selected?.midiNote ?? 36;
-	const layer = newLayer(note, sample);
+	// Next free note above the highest one of the program
+	const note = program.layers.length ? Math.min(127, Math.max(...program.layers.map(other => other.midiNote)) + 1) : kFirstNote;
+	const layer = { ...newLayer(note, sample), volume: kNewLayerVolume };
 	if (!sample) layer.sample = (selected && resolveLayer(selected, programs)?.sample) ?? '';
 	change(null, () => { program.layers.push(layer); sortByNote(program.layers); });
 	renderRows();
@@ -450,6 +461,7 @@ function refreshEdit() {
 	ui.gainInfo.textContent = sample?.edit.normalize ? formatDb(gainToDb(normalizeGain(sample.wav.channels, sample.edit))) : '';
 	const edited = Boolean(sample) && isEdited(sample.path);
 	ui.apply.disabled = !edited;
+	ui.toMono.disabled = !(sample?.wav.channels.length > 1);
 	ui.reset.disabled = !edited;
 	ui.revert.disabled = !sample?.backups;
 	ui.revert.textContent = sample?.backups ? `Version précédente (${sample.backups})` : 'Version précédente';
@@ -498,6 +510,35 @@ const apply = writeSample(async ({ path, wav, edit, version }) => {
 	if (isIdentity(edit, wav.length)) return;
 	await api('PUT', 'sample', { path }, writeWav({ ...wav, channels: renderEdit(wav.channels, edit) }), version);
 	message(`Écrit : ${path}`);
+});
+
+// Asks which channel of a stereo file to keep: 0 (left), 1 (right) or null when cancelled.
+function askMonoChannel() {
+	return new Promise(resolve => {
+		ui.monoDialog.returnValue = '';
+		ui.monoDialog.addEventListener('close', () => {
+			const { returnValue } = ui.monoDialog;
+			resolve(returnValue === '' ? null : Number(returnValue));
+		}, { once: true });
+		ui.monoDialog.showModal();
+	});
+}
+
+// Rewrites a stereo file as mono with one of its two channels. The trim and fades being edited are kept.
+const toMono = guarded(async () => {
+	const sample = selectedSample();
+	if (!sample || sample.wav.channels.length < 2 || writing) return;
+	const side = await askMonoChannel();
+	if (side === null) return;
+	await writeSample(async ({ path, wav, version }) => {
+		await api('PUT', 'sample', { path }, writeWav({ ...wav, channels: [wav.channels[side]] }), version);
+		message(`Passé en mono (canal ${side === 0 ? 'gauche' : 'droit'}) : ${path}`);
+	})();
+	const written = loaded.get(sample.path);
+	if (written && written !== sample) {
+		written.edit = sample.edit;
+		refreshEdit();
+	}
 });
 
 const revert = writeSample(async ({ path, version }) => {
@@ -649,6 +690,7 @@ ui.exportHeader.addEventListener('click', exportHeader);
 ui.stop.addEventListener('click', stopPlayback);
 ui.trim.addEventListener('click', () => trim(['start', 'end']));
 ui.trimEnd.addEventListener('click', () => trim(['end']));
+ui.toMono.addEventListener('click', toMono);
 ui.normalize.addEventListener('change', () => editSample(({ edit }) => { edit.normalize = ui.normalize.checked; }));
 ui.reset.addEventListener('click', () => editSample(sample => { sample.edit = defaultEdit(sample.wav.length); }));
 ui.apply.addEventListener('click', apply);
@@ -656,6 +698,7 @@ ui.revert.addEventListener('click', revert);
 ui.reveal.addEventListener('click', guarded(() => api('POST', 'reveal', { path: selectedSample().path })));
 
 addEventListener('keydown', event => {
+	if (ui.monoDialog.open) return;
 	const command = event.metaKey || event.ctrlKey;
 	const isText = event.target.matches('input:not([type=checkbox])');
 	if (command && event.key === 's') { event.preventDefault(); document.activeElement.blur(); save(); return; }

@@ -63,6 +63,7 @@
           "sample": "loveriot/lr_ppKingA.wav",
           "mode": "mono",
           "volume": -6.0,
+          "muteGroup": "A",
           "bus": "hats"
         }
       ]
@@ -74,6 +75,7 @@
           "sample": "loveriot/lr_ppKingB.wav",
           "mode": "mono",
           "volume": -6.0,
+          "muteGroup": "A",
           "bus": "hats"
         }
       ]
@@ -85,6 +87,7 @@
           "sample": "loveriot/lr_ppKingC.wav",
           "mode": "mono",
           "volume": -6.0,
+          "muteGroup": "A",
           "bus": "hats"
         }
       ]
@@ -95,7 +98,7 @@
         {
           "sample": "loveriot/lr_stick.wav",
           "mode": "mono",
-          "volume": -6.0,
+          "volume": -3.0,
           "bus": "toms"
         }
       ]
@@ -209,6 +212,16 @@
       "midiNote": 63,
       "layers": [
         {
+          "sample": "loveriot/lr_strng.wav",
+          "mode": "mono",
+          "volume": -3.0
+        }
+      ]
+    },
+    {
+      "midiNote": 69,
+      "layers": [
+        {
           "sample": "loveriot/lr_discoDrStereo.wav",
           "mode": "mono",
           "volume": -5.0
@@ -242,7 +255,8 @@
         {
           "sample": "loveriot/lr_hatStereoLoop.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "bus": "hats"
         }
       ]
     },
@@ -323,6 +337,73 @@
         {
           "mode": "mono",
           "notesToStop": [52, 60, 72, 80]
+        }
+      ]
+    },
+    {
+      "midiNote": 88,
+      "layers": [
+        {
+          "sample": "loveriot/lr_plicploc.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 89,
+      "layers": [
+        {
+          "sample": "loveriot/lr_violons.wav",
+          "mode": "mono",
+          "volume": -6.0
+        }
+      ]
+    },
+    {
+      "midiNote": 90,
+      "layers": [
+        {
+          "sample": "909/TR-909Clap.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "pitch": -3.0,
+          "bus": "snare"
+        }
+      ]
+    },
+    {
+      "midiNote": 91,
+      "layers": [
+        {
+          "sample": "909/TR-909Hat C 01.wav",
+          "mode": "mono",
+          "volume": -12.0,
+          "muteGroup": "D",
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 92,
+      "layers": [
+        {
+          "sample": "909/TR-909Hat O 03.wav",
+          "mode": "mono",
+          "volume": -10.0,
+          "muteGroup": "D",
+          "bus": "hats"
+        }
+      ]
+    },
+    {
+      "midiNote": 93,
+      "layers": [
+        {
+          "sample": "909/TR-909Crash.wav",
+          "mode": "mono",
+          "volume": -7.0,
+          "bus": "hats"
         }
       ]
     }

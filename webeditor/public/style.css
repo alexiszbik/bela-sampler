@@ -31,6 +31,7 @@ td .default { color: #6b7078; }
 td .missing { color: var(--bad); }
 td.note { color: var(--dim); width: 32px; }
 td.ref { color: var(--dim); }
+td.size { color: var(--dim); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 td button { padding: 2px 7px; }
 tr.playing .play { background: var(--accent); color: #1b1300; }
 tr.edited .sample { font-style: italic; text-decoration: underline dotted var(--accent); }
@@ -51,4 +52,8 @@ tr.edited .sample { font-style: italic; text-decoration: underline dotted var(--
 #meters .on { color: var(--text); }
 #tools i { width: 1px; height: 18px; background: var(--line); }
 .spacer { flex: 1; }
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 16px 20px; }
+dialog::backdrop { background: #0009; }
+dialog p { margin: 0 0 12px; }
+dialog button { margin-right: 6px; }
 body.dropping main { outline: 2px dashed var(--accent); outline-offset: -6px; }

@@ -2,11 +2,7 @@
 
 #include <cmath>
 
-#if defined(SAMPLER_DESKTOP)
-#include "SharedAudioFormatManager.h"
-
-#include <juce_audio_formats/juce_audio_formats.h>
-#elif defined(SAMPLER_HEADLESS)
+#if defined(SAMPLER_HEADLESS)
 #define DR_WAV_IMPLEMENTATION
 #include "dr_wav.h"
 #else
@@ -35,39 +31,7 @@ std::string Sample::getChannelDescription() const {
 }
 
 bool Sample::load(const std::string& filepath, const std::string& sampleName) {
-#if defined(SAMPLER_DESKTOP)
-	juce::AudioFormatManager& formatManager = SharedAudioFormatManager::get();
-
-	const juce::File audioFile(filepath);
-	std::unique_ptr<juce::AudioFormatReader> reader(formatManager.createReaderFor(audioFile));
-	if(reader == nullptr) {
-		return false;
-	}
-
-	const int numChannels = static_cast<int>(reader->numChannels);
-	if(numChannels <= 0) {
-		return false;
-	}
-
-	sampleRate = static_cast<unsigned int>(reader->sampleRate);
-	sampleLength = static_cast<size_t>(reader->lengthInSamples);
-	dSampleLength = static_cast<double>(sampleLength);
-	channelCount = static_cast<unsigned int>(numChannels);
-
-	sampleData.assign(static_cast<size_t>(numChannels), std::vector<float>(sampleLength));
-
-	std::vector<float*> channelPointers(static_cast<size_t>(numChannels));
-	for(int channel = 0; channel < numChannels; ++channel) {
-		channelPointers[static_cast<size_t>(channel)] = sampleData[static_cast<size_t>(channel)].data();
-	}
-
-	if(!reader->read(channelPointers.data(), numChannels, 0, static_cast<int>(sampleLength))) {
-		return false;
-	}
-
-	name = sampleName.empty() ? getFileName(filepath) : sampleName;
-	return sampleLength > 0;
-#elif defined(SAMPLER_HEADLESS)
+#if defined(SAMPLER_HEADLESS)
 	drwav wav;
 	if(!drwav_init_file(&wav, filepath.c_str(), nullptr)) {
 		return false;

@@ -71,18 +71,21 @@ test('granular speed changes the length, not the level', () => {
 	assert.ok(renderGranular([new Float32Array(44100)], 44100, 0.5, 1, false)[0].length > 88200);
 });
 
-test('header export follows the JUCE exporter', () => {
+test('header export: one constant per layer, also without sample', () => {
 	const layers = fromJson({ slots: [
 		{ midiNote: 36, layers: [{ sample: 'bibimbap/BBB_kick-hi 2.WAV', mode: 'poly' }, { mode: 'poly', notesToStop: [40] }] },
 		{ midiNote: 37, layers: [{ sample: 'other/bbb_KICK_hi_2.wav', mode: 'poly' }] },
 		{ midiNote: 38, layers: [{ sample: '808 snare.wav', mode: 'poly' }] },
 		{ midiNote: 39, layers: [{ refPc: 3, refMidiNote: 50 }] },
+		{ midiNote: 40, layers: [{ mode: 'mono', muteGroup: 'B' }] },
+		{ midiNote: 41, layers: [{ mode: 'mono', muteGroup: 'B', notesToStop: [36, 37] }] },
 	] });
 	const other = { pc: 3, layers: fromJson({ slots: [{ midiNote: 50, layers: [{ sample: 'x/Ride.wav', mode: 'poly' }] }] }) };
 	const program = { pc: 0, name: 'loveRiot', layers };
 	assert.equal(headerFileName(program.name), 'LoveriotSamples.h');
-	assert.equal(toHeaderText(program, [program, other]), '#pragma once\n\n#include <cstdint>\n\nnamespace Loveriot {\n\n'
-		+ 'constexpr uint8_t bbbKickHi2 = 36;\n\nconstexpr uint8_t bbbKickHi22 = 37;\n\nconstexpr uint8_t n808Snare = 38;\n\nconstexpr uint8_t ride = 39;\n\n}\n');
+	assert.equal(toHeaderText(program, [program, other]), ('#pragma once\n\n#include <cstdint>\n\nnamespace Loveriot {\n\n'
+		+ 'constexpr uint8_t bbbKickHi2 = 36;\n\nconstexpr uint8_t stop40 = 36;\n\nconstexpr uint8_t bbbKickHi22 = 37;\n\nconstexpr uint8_t n808Snare = 38;\n\n'
+		+ 'constexpr uint8_t ride = 39;\n\nconstexpr uint8_t muteB = 40;\n\nconstexpr uint8_t muteB2 = 41;\n\n}\n').replaceAll('\n', '\r\n'));
 	assert.equal(toHeaderText({ name: 'a', layers: [] }, []), null);
 });
 
