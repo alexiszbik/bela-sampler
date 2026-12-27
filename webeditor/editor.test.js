@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseWav, writeWav } from './public/wav.js';
-import { clampEdit, defaultEdit, findSound, renderEdit, renderGranular } from './public/edit.js';
+import { clampEdit, defaultEdit, findSound, renderEdit } from './public/edit.js';
 import { fromJson, headerFileName, kDefaultTempo, newProgramLayers, parseNotesToStop, pickFolderSamples, tempoFromJson, toHeaderText, toJsonText, validate } from './public/model.js';
-import { outputGains, resolveQuad } from './public/routing.js';
+import { startFrom } from './public/player.js';
 
 const programDir = new URL('../program/', import.meta.url);
 
@@ -65,12 +65,6 @@ test('trim, fades and normalize', () => {
 	assert.ok(Math.abs(out[50] - 0.5) < 1e-6);
 });
 
-test('granular speed changes the length, not the level', () => {
-	const [out] = renderGranular([new Float32Array(44100).fill(0.5)], 44100, 1, 1, false);
-	assert.ok(Math.abs(out[20000] - 0.5) < 1e-3);
-	assert.ok(renderGranular([new Float32Array(44100)], 44100, 0.5, 1, false)[0].length > 88200);
-});
-
 test('header export: one constant per layer, also without sample', () => {
 	const layers = fromJson({ slots: [
 		{ midiNote: 36, layers: [{ sample: 'bibimbap/BBB_kick-hi 2.WAV', mode: 'poly' }, { mode: 'poly', notesToStop: [40] }] },
@@ -98,22 +92,32 @@ test('new program: one layer per sample from note 36, at +6 dB', () => {
 	assert.deepEqual(JSON.parse(toJsonText(layers)).slots[1], { midiNote: 37, layers: [{ sample: 'kit/b.wav', mode: 'poly', volume: 6 }] });
 });
 
-test('outputs of a layer', () => {
-	const layer = fields => ({ volume: 0, pan: 0, bus: 'master', dispatch: 'front', dispatchGroup: '', ...fields });
-	const outputs = (fields, isMono) => {
-		const item = layer(fields);
-		return outputGains(item, isMono, resolveQuad(item, isMono, () => 0)).map(({ output, side }) => `${output + 1}${'LR'[side]}`).join(' ');
+test('starting elsewhere in a sample', () => {
+	const from = (mode, reversed) => [...startFrom([new Float32Array([0, 1, 2, 3])], 1, { mode, reversed })[0]];
+	assert.deepEqual(from('poly', 0), [1, 2, 3]);
+	assert.deepEqual(from('poly', 1), [0, 1]); // Read backwards: 1, 0
+	assert.deepEqual(from('gate', 0), [1, 2, 3, 0]);
+	assert.deepEqual(from('gate', 1), [2, 3, 0, 1]); // Read backwards: 1, 0, 3, 2
+});
+
+// Needs ./scripts/build_web_engine.sh
+const wasmFile = new URL('./public/engine/engine.wasm', import.meta.url);
+test('the C++ engine sends a layer to the expected outputs', { skip: !fs.existsSync(wasmFile) }, async () => {
+	const { createHost } = await import('./public/engine-host.js');
+	const host = await createHost(fs.readFileSync(wasmFile), 44100);
+	const wav = count => writeWav({ channels: Array.from({ length: count }, () => new Float32Array(4410).fill(0.5)), sampleRate: 44100, bits: 16 });
+	const samples = [{ name: 'k/mono.wav', bytes: wav(1) }, { name: 'k/stereo.wav', bytes: wav(2) }];
+	const outputs = fields => {
+		const layer = { mode: 'poly', ...fields };
+		host.load({ clear: true, samples, program: toJsonText(fromJson({ slots: [{ midiNote: 36, layers: [layer] }] })) });
+		host.playSlot(0);
+		const frame = host.process(128).slice(100 * 8, 101 * 8);
+		return [...frame].map(value => Number(value.toFixed(3))).join(' ');
 	};
-	assert.equal(outputs({ bus: 'snare', dispatch: 'rear' }, false), '2L');
-	assert.equal(outputs({}, false), '5L 6R');
-	assert.equal(outputs({ bus: 'sample', dispatch: 'rear' }, true), '7L 8L');
-	assert.equal(outputs({ dispatch: 'sideLeft' }, false), '5L 8R');
-	assert.equal(outputs({ dispatch: 'sideRight' }, false), '6L 7R');
-	assert.equal(outputs({ dispatch: 'all' }, false), '5L 6R 7L 8R');
-	assert.equal(outputs({ dispatch: 'all' }, true), '5L 6L 7L 8L');
-	assert.deepEqual([1, 2, 3, 4, 5].map(() => outputs({ dispatch: 'forward', dispatchGroup: 'A' }, true)), ['5L', '6L', '7L', '8L', '5L']);
-	assert.deepEqual([1, 2].map(() => outputs({ dispatch: 'backward', dispatchGroup: 'B' }, false)), ['8L 5R', '7L 8R']);
-	assert.equal(outputs({ dispatch: 'random', dispatchGroup: 'C' }, true), '6L');
-	const [left, right] = outputGains(layer({ volume: 6, pan: 50 }), false, [0, 1]);
-	assert.ok(Math.abs(left.gain - 10 ** 0.3 * 0.25 * 0.501) < 1e-9 && Math.abs(right.gain - 10 ** 0.3 * 0.501) < 1e-9);
+	assert.equal(outputs({ sample: 'k/stereo.wav' }), '0 0 0 0 0.25 0.25 0 0');
+	assert.equal(outputs({ sample: 'k/stereo.wav', dispatch: 'rear' }), '0 0 0 0 0 0 0.25 0.25');
+	assert.equal(outputs({ sample: 'k/mono.wav', dispatch: 'all' }), '0 0 0 0 0.5 0.5 0.5 0.5');
+	host.stop();
+	assert.ok(host.process(128).every(value => value === 0));
+	assert.throws(() => host.load({ clear: false, samples: [{ name: 'bad', bytes: new ArrayBuffer(10) }], program: null }));
 });

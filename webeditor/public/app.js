@@ -1,7 +1,6 @@
 import { parseWav, writeWav } from './wav.js';
 import { clampEdit, defaultEdit, findSound, gainToDb, isIdentity, normalizeGain, renderEdit } from './edit.js';
 import { fromJson, headerFileName, isRef, kBeatsPerBar, kDefaultTempo, kFirstNote, newLayer, newProgramLayers, noteName, options, parseNotesToStop, pickFolderSamples, resolveLayer, sortByNote, tempoFromJson, toHeaderText, toJsonText, validate } from './model.js';
-import { outputNames } from './routing.js';
 import * as player from './player.js';
 import { Waveform } from './waveform.js';
 
@@ -89,9 +88,30 @@ async function play(layer, from = null) {
 	lastPlayed = layer;
 	const real = resolveLayer(layer, programs);
 	if (!real?.sample) { player.stop(); return; }
-	const sample = await loadSample(real.sample);
+	await loadSample(real.sample);
+	const layers = await playableLayers();
+	await player.prepare();
 	if (lastPlayed !== layer) return; // Another row was triggered while loading.
-	player.play(real, sample.wav, sample.edit, from);
+	const used = new Map(layers.filter(({ sample }) => sample).map(({ sample }) => [sample, loaded.get(sample)]));
+	await player.play(layers.map(item => item.data), layers.findIndex(item => item.layer === layer), used, real, from);
+}
+
+// The program as the engine plays it: references resolved, ordered by note, without the layers whose sample is missing.
+async function playableLayers() {
+	const layers = program.layers.map(layer => ({ layer, real: resolveLayer(layer, programs) })).filter(({ real }) => real);
+	await Promise.allSettled(layers.filter(({ real }) => real.sample).map(({ real }) => loadSample(real.sample)));
+	return layers
+		.filter(({ real }) => (real.sample ? loaded.has(real.sample) : real.muteGroup || real.notesToStop.length))
+		.map(({ layer, real }) => ({ layer, sample: real.sample, data: { ...real, midiNote: layer.midiNote } }))
+		.sort((a, b) => a.data.midiNote - b.data.midiNote);
+}
+
+// The engine reads the settings of a layer when it starts: play it again shortly after a change.
+let replayTimer = null;
+function replay(layer) {
+	clearTimeout(replayTimer);
+	if (!lastPlayed || !player.isPlaying(resolveLayer(layer, programs))) return;
+	replayTimer = setTimeout(() => { if (lastPlayed && player.isPlaying()) guarded(play)(lastPlayed); }, 150);
 }
 
 function togglePlay(layer) {
@@ -255,7 +275,7 @@ function buildRow(layer) {
 				change(`${program.layers.indexOf(layer)}/${key}`, () => { layer[key] = value; });
 				dim();
 				config.onSet?.();
-				player.updateLive(layer);
+				replay(layer);
 			},
 			done: config.done,
 		});
@@ -269,7 +289,7 @@ function buildRow(layer) {
 		input.addEventListener('change', () => {
 			change(null, () => { layer[key] = input.value; });
 			dim();
-			player.updateLive(layer);
+			replay(layer);
 		});
 		dim();
 		return input;
@@ -652,7 +672,7 @@ function stopPlayback() {
 // --- Output meters ---
 
 const kMeterFloorDb = -48;
-const meterViews = outputNames.map((name, i) => {
+const meterViews = player.outputNames.map((name, i) => {
 	const level = element('div', { className: 'level' });
 	const track = element('div', { className: 'track' });
 	const number = element('span', { textContent: i + 1 });
@@ -733,6 +753,8 @@ addEventListener('beforeunload', event => {
 });
 
 // --- Start ---
+
+player.setErrorHandler(text => message(text, true));
 
 (function frame() {
 	const position = player.playhead();

@@ -63,28 +63,3 @@ export function findSound(channels, sampleRate, thresholdDb) {
 		end: Math.min(length, end + Math.round(sampleRate * 0.01)),
 	};
 }
-
-// Offline port of SamplePlayer::nextSamplesGranular (the sample rate is the same in and out).
-export function renderGranular(channels, sampleRate, speed, pitch, reversed) {
-	const length = channels[0].length;
-	const grainLength = sampleRate * 0.08;
-	const hop = grainLength * 0.5;
-	const outLength = Math.ceil(length / speed + grainLength);
-	const direction = reversed ? -1 : 1;
-	return channels.map(data => {
-		const out = new Float32Array(outLength);
-		let position = reversed ? length - 1 : 0;
-		for (let at = 0; position >= 0 && position < length; at += hop / speed, position += hop * direction) {
-			const first = Math.ceil(at);
-			for (let i = 0; i < grainLength && first + i < outLength; i++) {
-				const read = position + i * pitch * direction;
-				if (read < 0 || read >= length) break;
-				const index = Math.floor(read);
-				const next = data[Math.min(index + 1, length - 1)];
-				const envelope = 0.5 * (1 - Math.cos(2 * Math.PI * i / grainLength));
-				out[first + i] += (data[index] + (next - data[index]) * (read - index)) * envelope;
-			}
-		}
-		return out;
-	});
-}

@@ -1,6 +1,7 @@
 #include "BeatRepeat.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 void BeatRepeat::init(int inChannelCount, double inSampleRate) {
     channelCount = std::min(inChannelCount, kMaxChannels);

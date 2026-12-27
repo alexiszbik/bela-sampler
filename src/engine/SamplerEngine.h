@@ -33,12 +33,12 @@ public:
 	void onControlChange(int controller, int value, int channel) override;
 	void onPgmChange(int pgm, int channel) override;
 	void nextSamples(float* buf, size_t bufSize);
+	void triggerSlot(Program::Slot& slot, int velocity);
+	void stopAll();
 
 	size_t getPlayerCount() const { return playerPool.getCount(); }
 
 private:
-	void triggerSlot(Program::Slot& slot, int velocity);
-
 	ProgramBank* programBank = nullptr;
 	SamplePlayerPool playerPool;
 	VoiceAllocator voiceAllocator;

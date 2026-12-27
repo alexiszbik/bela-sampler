@@ -18,10 +18,42 @@ ssh root@bela.local
 
 ## Sample editor
 
-Edit the programs and the samples in the browser (needs Node, nothing to build):
+Edit the programs and the samples in the browser:
 
 ```bash
 ./scripts/edit.sh
 ```
 
+This rebuilds the audio engine if needed, starts the server and opens the page.
 Writing a sample keeps the previous version in `webeditor/backups/`.
+
+### First time on a new machine
+
+```bash
+brew install node emscripten cmake
+./scripts/install_local_deps.sh
+```
+
+### Audio engine
+
+The sound comes from the same C++ engine as the board (`src/`), compiled to WebAssembly in `webeditor/public/engine/` (generated, not in git).
+
+After a change in `src/` while the editor is open, save your programs, then run this and reload the page:
+
+```bash
+./scripts/build_web_engine.sh
+```
+
+- It does nothing when the engine is already up to date. To force a full rebuild, delete `webeditor/public/engine/` first.
+- If the build fails, `edit.sh` still opens the editor, with the previous engine or without sound.
+- New `.cpp` files in `src/` are picked up automatically. For the headless sampler, add them to `headless/CMakeLists.txt`.
+
+### Interface
+
+The JS in `webeditor/public/` has no build step: edit a file and reload the page.
+
+Run the tests with:
+
+```bash
+cd webeditor && npm test
+```

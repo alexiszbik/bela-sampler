@@ -33,6 +33,13 @@ void SamplerEngine::triggerSlot(Program::Slot& slot, int velocity) {
 	playerPool.playOn(voice, slot, velocity, busChannelCount, program->dispatchStateFor(slot));
 }
 
+void SamplerEngine::stopAll() {
+	for(SamplerVoice& voice : playerPool) {
+		voice.stop();
+		voice.clearVoiceBinding();
+	}
+}
+
 void SamplerEngine::onNoteOn(int note, int velocity, int channel) {
     if(channel != kSamplerChannel) {
         return;
