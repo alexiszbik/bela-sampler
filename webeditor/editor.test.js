@@ -117,6 +117,19 @@ test('the C++ engine sends a layer to the expected outputs', { skip: !fs.existsS
 	assert.equal(outputs({ sample: 'k/stereo.wav' }), '0 0 0 0 0.25 0.25 0 0');
 	assert.equal(outputs({ sample: 'k/stereo.wav', dispatch: 'rear' }), '0 0 0 0 0 0 0.25 0.25');
 	assert.equal(outputs({ sample: 'k/mono.wav', dispatch: 'all' }), '0 0 0 0 0.5 0.5 0.5 0.5');
+	// A slowed down tone keeps its level, whatever the speed
+	const tone = Float32Array.from({ length: 44100 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * 220 * i / 44100));
+	for (const granularSpeed of [0.25, 0.5, 1, 1.5]) {
+		const program = toJsonText(fromJson({ slots: [{ midiNote: 36, layers: [{ sample: 'k/tone.wav', mode: 'gate', playmode: 'granular', granularSpeed }] }] }));
+		host.load({ clear: true, samples: [{ name: 'k/tone.wav', bytes: writeWav({ channels: [tone], sampleRate: 44100, bits: 16 }) }], program });
+		host.playSlot(0);
+		for (let block = 0; block < 60; block++) {
+			let peak = 0;
+			for (let i = 0; i < 4; i++) peak = Math.max(peak, ...host.process(128).map(Math.abs));
+			assert.ok(peak > 0.22 && peak < 0.26, `speed ${granularSpeed}, block ${block}: ${peak}`);
+		}
+	}
+
 	host.stop();
 	assert.ok(host.process(128).every(value => value === 0));
 	assert.throws(() => host.load({ clear: false, samples: [{ name: 'bad', bytes: new ArrayBuffer(10) }], program: null }));
