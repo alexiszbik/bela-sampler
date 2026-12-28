@@ -3,6 +3,7 @@
 #include "HeadlessConsoleUI.h"
 #include "PreviewOutputLevels.h"
 #include "MidiInputDelegate.h"
+#include "OutputRecorder.h"
 #include "MixBusArray.h"
 #include "ProgramBank.h"
 #include "RtMidiBridge.h"
@@ -39,6 +40,7 @@ private:
 
 	bool handleCommand(const std::string& line);
 	bool reloadAll();
+	bool toggleRecording();
 	bool startAudioStream();
 	void stopAudioStream();
 
@@ -57,5 +59,6 @@ private:
 	std::array<PreviewOutputLevels, MixBusArray::kMasterChannelCount> channelLevels {};
 	std::array<std::array<float, kBlockSize>, MixBusArray::kMasterChannelCount> meterChannels {};
 	std::unique_ptr<HeadlessConsoleUI> consoleUI;
+	OutputRecorder recorder;
 	bool running = false;
 };

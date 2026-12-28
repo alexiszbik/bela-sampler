@@ -81,6 +81,11 @@ void HeadlessConsoleUI::setProgramName(const std::string& inProgramName) {
 	programName = inProgramName;
 }
 
+void HeadlessConsoleUI::setRecording(bool inIsRecording, double seconds) {
+	isRecording = inIsRecording;
+	recordedSeconds = seconds;
+}
+
 bool HeadlessConsoleUI::pollAndDraw(int timeoutMs, std::string& submittedCommand) {
 	if(!active) {
 		return false;
@@ -97,6 +102,12 @@ bool HeadlessConsoleUI::pollAndDraw(int timeoutMs, std::string& submittedCommand
 
 	if(key == 27 || key == 'q' || key == 'Q') {
 		submittedCommand = "quit";
+		drawFrame();
+		return true;
+	}
+
+	if(key == ' ') {
+		submittedCommand = "record";
 		drawFrame();
 		return true;
 	}
@@ -172,6 +183,16 @@ void HeadlessConsoleUI::drawFrame() {
 	erase();
 	attron(A_BOLD);
 	mvprintw(0, 0, "%s", programName.c_str());
+	if(isRecording) {
+		if(has_colors()) {
+			attron(COLOR_PAIR(3));
+		}
+		const int seconds = static_cast<int>(recordedSeconds);
+		printw("   REC %02d:%02d", seconds / 60, seconds % 60);
+		if(has_colors()) {
+			attroff(COLOR_PAIR(3));
+		}
+	}
 	attroff(A_BOLD);
 
 	mvprintw(2, 0, "Outputs");
@@ -205,7 +226,7 @@ void HeadlessConsoleUI::drawFrame() {
 	if(has_colors()) {
 		attron(COLOR_PAIR(4));
 	}
-	mvprintw(maxRows - 1, 0, "[Enter] reload|quit   [Esc] quit   shortcuts: r=reload q=quit");
+	mvprintw(maxRows - 1, 0, "shortcuts: Space=record on/off   r=reload   q or Esc=quit");
 	if(has_colors()) {
 		attroff(COLOR_PAIR(4));
 	}

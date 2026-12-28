@@ -88,7 +88,7 @@ echo "→ Running headless sampler..."
 echo "  samples: $SAMPLES_FOLDER"
 echo "  program:  $PROGRAM_FOLDER"
 echo "  midi:     $MIDI_DEVICE"
-echo "  (Ctrl-C to quit, type 'reload' to rescan samples and reload programs)"
+echo "  (Space to start/stop recording, r to reload samples and programs, q to quit)"
 echo
 
 cd "$REPO_ROOT"

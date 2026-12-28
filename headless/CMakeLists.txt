@@ -78,6 +78,7 @@ add_executable(sampler_headless
     RtMidiBridge.cpp
     HeadlessConsoleUI.cpp
     HeadlessSampler.cpp
+    OutputRecorder.cpp
     main.cpp
 )
 

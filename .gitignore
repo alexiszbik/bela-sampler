@@ -13,6 +13,9 @@ webeditor/backups/
 # Audio engine compiled for webeditor (scripts/build_web_engine.sh)
 webeditor/public/engine/
 
+# Recordings of the headless sampler
+recordings/
+
 # IDE / OS
 .DS_Store
 .vscode/

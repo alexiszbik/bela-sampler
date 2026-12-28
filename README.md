@@ -16,6 +16,16 @@ In order to connect to Bela you can type :
 ssh root@bela.local
 ```
 
+## Run on the desktop
+
+```bash
+./scripts/run_local.sh
+```
+
+Press Space to start recording and Space again to stop. Each output of the board goes to its own mono WAV file (44.1 kHz, 16 bits), all the same length, in `recordings/<date>_<time>/`.
+
+Other keys: `r` reloads the samples and the programs, `q` quits (and ends the recording properly).
+
 ## Sample editor
 
 Edit the programs and the samples in the browser:

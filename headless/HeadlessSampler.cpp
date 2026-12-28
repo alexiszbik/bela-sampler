@@ -13,6 +13,7 @@ constexpr double kSampleRate = 44100.0;
 constexpr unsigned int kBlockSize = 512;
 constexpr size_t kNumPlayers = 32;
 constexpr unsigned int kOutputChannels = 2;
+constexpr const char* kRecordingsFolder = "recordings";
 
 const char* errorTypeName(RtAudioErrorType type) {
 	switch(type) {
@@ -126,10 +127,11 @@ void HeadlessSampler::run() {
 	running = true;
 	SAMPLER_LOG("Headless sampler running (sampleRate=%.0f blockSize=%u)\n",
 		kSampleRate, kBlockSize);
-	SAMPLER_LOG("Commands: reload | quit\n");
+	SAMPLER_LOG("Commands: record | reload | quit\n");
 
 	while(running && !gShouldStop) {
 		consoleUI->setProgramName(programBank.getActiveProgramName());
+		consoleUI->setRecording(recorder.isRecording(), recorder.getSeconds());
 
 		std::string command;
 		if(consoleUI->pollAndDraw(1000 / PeakMeterDisplay::kRefreshHz, command)) {
@@ -141,6 +143,7 @@ void HeadlessSampler::run() {
 	gActiveConsoleUi = nullptr;
 	consoleUI->shutdown();
 	consoleUI.reset();
+	recorder.stop(); // Its messages are now printed in the terminal
 	stop();
 }
 
@@ -177,6 +180,10 @@ bool HeadlessSampler::handleCommand(const std::string& line) {
 		return reloadAll();
 	}
 
+	if(line == "record") {
+		return toggleRecording();
+	}
+
 	if(line == "quit" || line == "exit") {
 		gShouldStop = true;
 		return true;
@@ -186,8 +193,17 @@ bool HeadlessSampler::handleCommand(const std::string& line) {
 		return true;
 	}
 
-	SAMPLER_LOG("Unknown command: %s (available: reload, quit)\n", line.c_str());
+	SAMPLER_LOG("Unknown command: %s (available: record, reload, quit)\n", line.c_str());
 	return false;
+}
+
+bool HeadlessSampler::toggleRecording() {
+	if(recorder.isRecording()) {
+		recorder.stop();
+		return true;
+	}
+
+	return recorder.start(kRecordingsFolder, static_cast<unsigned int>(kSampleRate));
 }
 
 bool HeadlessSampler::reloadAll() {
@@ -270,6 +286,7 @@ int HeadlessSampler::audioCallback(void* outputBuffer, void* inputBuffer,
 	}
 
 	self->midiBridge.drain();
+	self->recorder.beginBlock();
 
 	auto* out = static_cast<float*>(outputBuffer);
 	float mix[MixBusArray::kMasterChannelCount] = {};
@@ -280,6 +297,7 @@ int HeadlessSampler::audioCallback(void* outputBuffer, void* inputBuffer,
 		}
 
 		self->engine.nextSamples(mix, MixBusArray::kMasterChannelCount);
+		self->recorder.push(mix);
 
 		for(size_t channel = 0; channel < MixBusArray::kMasterChannelCount; ++channel) {
 			if(n < self->meterChannels[channel].size()) {
@@ -293,6 +311,8 @@ int HeadlessSampler::audioCallback(void* outputBuffer, void* inputBuffer,
 		out[n * kOutputChannels + 0] = left;
 		out[n * kOutputChannels + 1] = right;
 	}
+
+	self->recorder.endBlock();
 
 	for(size_t channel = 0; channel < MixBusArray::kMasterChannelCount; ++channel) {
 		const float* channelData = self->meterChannels[channel].data();

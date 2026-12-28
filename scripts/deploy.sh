@@ -105,6 +105,7 @@ rsync -ac --no-t --delete-after \
 	--exclude='external/' \
 	--exclude='headless/' \
 	--exclude='webeditor/' \
+	--exclude='recordings/' \
 	--exclude='*.md' \
 	"$PROJECT_DIR/" "$BBB_ADDRESS:$REMOTE_PROJECT/"
 # platform/ at repo root is Bela-safe only (SamplerBootstrap, SamplerLog).

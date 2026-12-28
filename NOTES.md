@@ -1,3 +1,9 @@
+
+Conversion pitch to multiplicateur
+\[
+\text{Multiplicateur}=2^{-\frac{n}{12}}
+\]
+
 ##1 => Panning
 
 * il faut déjà faire une réglage de panning -100 > +100 sur les bus stereo
