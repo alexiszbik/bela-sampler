@@ -11,6 +11,7 @@ source "$SCRIPT_DIR/.bela_config"
 RUN=1
 CLEAN=0
 ASSETS=0
+CPU=0
 COMMAND_ARGS=""
 
 usage() {
@@ -23,6 +24,7 @@ Options:
   -n          Build only, do not run
   --clean     Clean project objects on the board, full sync (incl. samples + program), then build
   --assets    Sync only samplesfolder/ and program/, then run (no build)
+  --cpu       Show the live CPU load of the running sampler, per thread (q to quit). Does not deploy
   -c "args"   Pass command-line arguments to the Bela program
   -h          Show this help
 
@@ -37,6 +39,7 @@ while [ $# -gt 0 ]; do
 		-n) RUN=0 ;;
 		--clean) CLEAN=1 ;;
 		--assets) ASSETS=1 ;;
+		--cpu) CPU=1 ;;
 		-c)
 			shift
 			COMMAND_ARGS="$1"
@@ -60,6 +63,18 @@ if [ "$CLEAN" -eq 1 ] && [ "$ASSETS" -eq 1 ]; then
 fi
 
 REMOTE_PROJECT="$BBB_PROJECT_HOME/$PROJECT_NAME"
+
+if [ "$CPU" -eq 1 ]; then
+	# Find the running sampler by the path of its program
+	ssh -t "$BBB_ADDRESS" "for process in /proc/[0-9]*; do
+		case \"\$(readlink \$process/exe)\" in
+			*/$PROJECT_NAME/$PROJECT_NAME|*/$PROJECT_NAME/$PROJECT_NAME' (deleted)') exec top -H -d 1 -p \${process#/proc/} ;;
+		esac
+	done
+	echo 'The sampler is not running on the board: start it in another terminal first.'
+	exit 1"
+	exit 0
+fi
 
 SAMPLER_CPPFLAGS="-DSAMPLER_BELA=1 -I$REMOTE_PROJECT/platform -I$REMOTE_PROJECT/src/program -I$REMOTE_PROJECT/src/playback -I$REMOTE_PROJECT/src/playback/sample -I$REMOTE_PROJECT/src/engine -I$REMOTE_PROJECT/src/mix -I$REMOTE_PROJECT/src/dsp -I$REMOTE_PROJECT/src/dsp/delay -I$REMOTE_PROJECT/src/midi"
 MAKE_BASE="make --no-print-directory QUIET=true -C '$BBB_BELA_HOME' PROJECT='$PROJECT_NAME' CPPFLAGS='$SAMPLER_CPPFLAGS'"

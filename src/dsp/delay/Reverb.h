@@ -82,8 +82,6 @@ public:
     void doReverb(size_t n) {
         for (size_t i = 0; i < delayGroupCount; i++) {
             BufferMath::clear(chanOutBuf[i], n);
-            BufferMath::clear(rewriteBuf[i], n);
-            BufferMath::clear(lastWriteBuf[i], n);
             processReadDelayLine(i, chanOutBuf[i], n);
         }
 

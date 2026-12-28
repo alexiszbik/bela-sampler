@@ -33,3 +33,27 @@ private:
     int rampDuration = 800;
 };
 
+// Inline: called for every sample.
+inline void SmoothValue::dezipperCheck()
+{
+    if (valueChanged) {
+        valueChanged = false;
+        startRamp(value, rampDuration);
+    }
+}
+
+inline float SmoothValue::get() {
+    return inverseSlope * float(samplesRemaining) + goal;
+}
+
+inline float SmoothValue::getAndStep() {
+    dezipperCheck();
+    if (samplesRemaining > 0) {
+        float currentValue = get();
+        --samplesRemaining;
+        return currentValue;
+    }
+    else {
+        return goal;
+    }
+}

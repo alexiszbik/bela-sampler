@@ -43,7 +43,7 @@ public:
     
     void preFeedbackProcess(float* dataIn, size_t n, size_t channel) override {
         
-        memcpy(workBuf, dataIn, sizeof(float)*n);
+        Memory::copy(dataIn, workBuf, n);
         
         for (size_t i = 0; i < n; i++) {
             workBuf[i] = lpFilter[channel].process(workBuf[i]);

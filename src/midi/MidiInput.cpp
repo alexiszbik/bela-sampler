@@ -28,16 +28,16 @@ void MidiInput::onMessage(MidiChannelMessage message, void* arg) {
 			const int note = message.getDataByte(0);
 			const int velocity = message.getDataByte(1);
 			if(velocity > 0) {
-				SAMPLER_LOG("MIDI Note On  ch=%d note=%d vel=%d\n", channel, note, velocity);
+				SAMPLER_LOG_MIDI("MIDI Note On  ch=%d note=%d vel=%d\n", channel, note, velocity);
 				delegate->onNoteOn(note, velocity, channel);
 			} else {
-				SAMPLER_LOG("MIDI Note Off ch=%d note=%d\n", channel, note);
+				SAMPLER_LOG_MIDI("MIDI Note Off ch=%d note=%d\n", channel, note);
 				delegate->onNoteOff(note, channel);
 			}
 			break;
 		}
 		case kmmNoteOff: {
-			SAMPLER_LOG("MIDI Note Off ch=%d note=%d vel=%d\n",
+			SAMPLER_LOG_MIDI("MIDI Note Off ch=%d note=%d vel=%d\n",
 				channel,
 				message.getDataByte(0),
 				message.getDataByte(1));
@@ -47,13 +47,13 @@ void MidiInput::onMessage(MidiChannelMessage message, void* arg) {
 		case kmmControlChange: {
 			const int controller = message.getDataByte(0);
 			const int value = message.getDataByte(1);
-			SAMPLER_LOG("MIDI CC       ch=%d cc=%d val=%d\n", channel, controller, value);
+			SAMPLER_LOG_MIDI("MIDI CC       ch=%d cc=%d val=%d\n", channel, controller, value);
 			delegate->onControlChange(controller, value, channel);
 			break;
 		}
 		case kmmProgramChange: {
 			const int program = message.getDataByte(0);
-			SAMPLER_LOG("MIDI PC       ch=%d prog=%d\n", channel, program);
+			SAMPLER_LOG_MIDI("MIDI PC       ch=%d prog=%d\n", channel, program);
 			delegate->onPgmChange(program, channel);
 			break;
 		}

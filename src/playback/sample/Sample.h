@@ -18,7 +18,9 @@ public:
 
 	std::string getChannelDescription() const;
 	const std::string& getName() const { return name; }
-	const float* getChannelSamples(unsigned int channel) const;
+	const float* getChannelSamples(unsigned int channel) const {
+		return channel < channelCount && !sampleData.empty() ? sampleData[channel].data() : nullptr;
+	}
 
 private:
 	std::string name;

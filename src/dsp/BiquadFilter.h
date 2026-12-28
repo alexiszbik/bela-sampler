@@ -23,3 +23,11 @@ private:
 	float z2 = 0.f;
 	float sampleRate = 44100.f;
 };
+
+// Inline: called for every sample.
+inline float BiquadFilter::process(float input) {
+	const float output = b0 * input + z1;
+	z1 = b1 * input - a1 * output + z2;
+	z2 = b2 * input - a2 * output;
+	return output;
+}

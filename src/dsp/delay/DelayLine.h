@@ -68,7 +68,7 @@ public:
         readers[channel].process((float*)workBuf, delayOutBuf, &(writers[channel]), (int)n);
         
         if (feedback) {
-            memcpy(workBuf, delayOutBuf, sizeof(float)*n);
+            Memory::copy(delayOutBuf, workBuf, n);
             
             preFeedbackProcess(workBuf, n, channel);
 
@@ -76,18 +76,18 @@ public:
         
         } else { // no feedback? give the line only
             if(wetOnly) {
-                memcpy(workBuf, delayOutBuf, sizeof(float)*n);
+                Memory::copy(delayOutBuf, workBuf, n);
             } else {
-                memcpy(workBuf, dataIn, sizeof(float)*n);
+                Memory::copy(dataIn, workBuf, n);
             }
         }
         
         //Reinject in delay
         if (reinject) {
             write(workBuf, n, channel);
-            memcpy(dataIn, delayOutBuf, sizeof(float)*n);
+            Memory::copy(delayOutBuf, dataIn, n);
         } else {
-            memcpy(dataIn, workBuf, sizeof(float)*n);
+            Memory::copy(workBuf, dataIn, n);
         }
     }
     

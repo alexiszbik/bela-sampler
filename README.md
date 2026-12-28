@@ -16,6 +16,12 @@ If it crashes after a code change, delete the compiled files on the board and re
 ./scripts/deploy.sh --clean
 ```
 
+To see the CPU load while the sampler is running, in another terminal (`q` to quit):
+
+```bash
+./scripts/deploy.sh --cpu
+```
+
 In order to connect to Bela you can type :
 
 ```bash

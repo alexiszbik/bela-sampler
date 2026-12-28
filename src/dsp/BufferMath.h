@@ -3,6 +3,7 @@
 #ifndef BufferMath_h
 #define BufferMath_h
 
+#include <cmath>
 #include <cstdlib>
 
 class BufferMath {
@@ -42,5 +43,83 @@ public:
     static void limit(float* array, float limit, float outScalar, float* arrayOut, size_t frameCount);
     static void threshold(float* array, float threshold, float* arrayOut, size_t frameCount);
 };
+
+// Inline: called for every sample.
+//Addition : z = x + y
+inline void BufferMath::add(float* x, float* y, float* z, const size_t frameCount) {
+    for (size_t i = 0; i < frameCount; i++) {
+        z[i] = x[i] + y[i];
+    }
+}
+
+inline void BufferMath::sub(float* x, float* y, float* z, const size_t frameCount) {
+    for (size_t i = 0; i < frameCount; i++) {
+        z[i] = x[i] - y[i];
+    }
+}
+
+//Multiplication : x * y = z
+inline void BufferMath::mul(float* x, float* y, float* z, const size_t frameCount) {
+    for (size_t i = 0; i < frameCount; i++) {
+        z[i] = x[i] * y[i];
+    }
+}
+
+//Multiplication & Scalar Addition : z = w * x + y
+inline void BufferMath::mul_add(float* w, float *x, float *y, float* z, const size_t frameCount) {
+    for (size_t i = 0; i < frameCount; i++) {
+        z[i] = w[i] * x[i] + y[i];
+    }
+}
+
+//Scalar Multiplication & Addition : z = w * x + y
+inline void BufferMath::mul_s_add(float* w, float x, float *y, float* z, const size_t frameCount) {
+    for (size_t i = 0; i < frameCount; i++) {
+        z[i] = w[i] * x + y[i];
+    }
+}
+
+inline void BufferMath::div_s(float *x, float y, float *z, const size_t frameCount) {
+    for (size_t i = 0; i < frameCount; i++) {
+        z[i] = x[i] / y;
+    }
+}
+
+//Scalar Multiplication : x * y = z
+inline void BufferMath::mul_s(float* x, float y, float* z, const size_t frameCount) {
+    for (size_t i = 0; i < frameCount; i++) {
+        z[i] = x[i] * y;
+    }
+}
+
+inline void BufferMath::abs(float* x, float* z, const size_t frameCount) {
+    for (size_t i = 0; i < frameCount; i++) {
+        z[i] = std::abs(x[i]);
+    }
+}
+
+//Fill vector with value : x = a
+inline void BufferMath::fill(float* x, const float a, const size_t frameCount) {
+    // One value: the usual case here, avoids a call to memset
+    if (frameCount == 1) {
+        x[0] = a;
+        return;
+    }
+    for (size_t i = 0; i < frameCount; i++) {
+        x[i] = a;
+    }
+}
+
+//Clear vector : x = 0
+inline void BufferMath::clear(float* x, const size_t frameCount) {
+    // One value: the usual case here, avoids a call to memset
+    if (frameCount == 1) {
+        x[0] = 0;
+        return;
+    }
+    for (size_t i = 0; i < frameCount; i++) {
+        x[i] = 0;
+    }
+}
 
 #endif

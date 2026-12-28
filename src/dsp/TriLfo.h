@@ -18,3 +18,29 @@ private:
 	float phase = 0.0f;
 	float phaseIncrement = 0.0f;
 };
+
+// Inline: called for every sample.
+inline float TriLfo::triangleFromPhase(float p) const {
+	return p < 0.5f ? (4.0f * p - 1.0f) : (3.0f - 4.0f * p);
+}
+
+inline float TriLfo::valueAtPhaseOffset(float offset) const {
+	float p = phase + offset;
+	if(p >= 1.f) {
+		p -= 1.f;
+	} else if(p < 0.f) {
+		p += 1.f;
+	}
+	return triangleFromPhase(p);
+}
+
+inline float TriLfo::process() {
+	const float output = triangleFromPhase(phase);
+
+	phase += phaseIncrement;
+	if(phase >= 1.0f) {
+		phase -= 1.0f;
+	}
+
+	return output;
+}

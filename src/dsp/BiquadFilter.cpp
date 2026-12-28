@@ -51,13 +51,6 @@ void BiquadFilter::setHighpass(float cutoffFreq, float q) {
 	normalize();
 }
 
-float BiquadFilter::process(float input) {
-	const float output = b0 * input + z1;
-	z1 = b1 * input - a1 * output + z2;
-	z2 = b2 * input - a2 * output;
-	return output;
-}
-
 void BiquadFilter::reset() {
 	z1 = 0.f;
 	z2 = 0.f;

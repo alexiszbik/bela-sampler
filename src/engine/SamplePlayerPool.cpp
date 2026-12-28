@@ -22,7 +22,7 @@ void SamplePlayerPool::playOn(SamplerVoice* voice, Program::Slot& slot, int velo
 	const size_t voiceIndex = static_cast<size_t>(voice - &voices[0]);
 	const bool loop = slot.mode == Program::SlotMode::Gate;
 	
-	SAMPLER_LOG("Play sample %s on player %zu loop=%d pitch=%.2f playmode=%s reversed=%d vel=%d\n",
+	SAMPLER_LOG_SAMPLE("Play sample %s on player %zu loop=%d pitch=%.2f playmode=%s reversed=%d vel=%d\n",
 		slot.sample->getName().c_str(),
 		voiceIndex,
 		loop ? 1 : 0,
@@ -44,11 +44,15 @@ void SamplePlayerPool::stop(SamplerVoice* voice) {
 	voice->stop();
 
 	const size_t voiceIndex = static_cast<size_t>(voice - &voices[0]);
-	SAMPLER_LOG("Stop player %zu\n", voiceIndex);
+	SAMPLER_LOG_SAMPLE("Stop player %zu\n", voiceIndex);
 }
 
 void SamplePlayerPool::nextSamples(MixBusArray& mixBuses) {
 	for(SamplerVoice& voice : voices) {
+		if(!voice.getIsPlaying()) {
+			continue;
+		}
+
 		const MixBusIndex busIndex = voice.getBusIndex();
 		if(busIndex < kBusMaster || busIndex >= kBusCount) {
 			continue;

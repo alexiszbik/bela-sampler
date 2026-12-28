@@ -12,6 +12,16 @@ public:
     static void copy(float* _in, float* _out, const size_t frameCount);
 };
 
+// Inline: called for every sample.
+inline void Memory::copy(float* _in, float* _out, const size_t frameCount) {
+    // One value: the usual case here, avoids a call to memcpy
+    if (frameCount == 1) {
+        _out[0] = _in[0];
+        return;
+    }
+    memcpy(_out, _in, sizeof(float)*frameCount);
+}
+
 static inline void allocBuf(float** buf, size_t size) {
     *buf = static_cast<float*>(malloc(sizeof(float) * size));
     if (*buf == nullptr) {
