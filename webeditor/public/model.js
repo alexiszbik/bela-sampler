@@ -9,7 +9,7 @@ export const options = {
 };
 
 const defaults = {
-	sample: '', mode: 'poly', volume: 0, pitch: 0, pan: 0, reversed: 0, playmode: 'normal', granularSpeed: 1,
+	sample: '', mode: 'poly', volume: 0, pitch: 0, pan: 0, reversed: 0, playmode: 'normal', granularSpeed: 1, tempoAdapt: false,
 	muteGroup: '', bus: 'master', dispatch: 'front', dispatchGroup: '', notesToStop: [],
 };
 const floatKeys = new Set(['volume', 'pitch', 'pan', 'granularSpeed']);
@@ -72,9 +72,9 @@ export function toJsonText(layers, tempo = kDefaultTempo) {
 
 // The C++ parser rejects the whole file in these cases.
 export function validate(layers) {
-	if (!layers.length) return 'Un programme doit contenir au moins un layer';
+	if (!layers.length) return 'A program must contain at least one layer';
 	const empty = layers.find(layer => !isRef(layer) && !layer.sample && !layer.muteGroup && !layer.notesToStop.length);
-	if (empty) return `Note ${empty.midiNote} : il faut un sample, un mute group ou une liste de stop`;
+	if (empty) return `Note ${empty.midiNote}: needs a sample, a mute group or a stop list`;
 	return null;
 }
 

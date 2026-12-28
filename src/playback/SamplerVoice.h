@@ -11,6 +11,7 @@ public:
 	void init(double sampleRate);
 	void playOn(Program::Slot& slot, int velocity, size_t busChannelCount, QuadDispatch& dispatchState);
 	void stop();
+	void setLiveTempo(float tempo);
 	void nextSamples(float* sum, size_t sumChannelCount);
 
 	bool getIsPlaying() const { return player.getIsPlaying(); }
@@ -24,6 +25,7 @@ public:
 	void clearActiveSlot();
 
 private:
+	void updateSpeed();
 	void resolveDispatch(const Program::Slot& slot, size_t busChannelCount, QuadDispatch& dispatchState);
 	void mixDryToSum(float* sum, size_t sumChannelCount);
 	void mixToStereoPair(float* sum, size_t leftChannel, size_t rightChannel, float left, float right, bool isMono) const;
@@ -45,4 +47,8 @@ private:
 	size_t mixRightChannel = 1;
 	bool mixToAllChannels = false;
 
+	float liveTempo = 0.f; // BPM, 0 until a tempo is received
+	float slotTempo = 0.f; // BPM the sample was made for, 0 when it does not follow the live tempo
+	float slotSpeed = 1.f;
+	bool isGranular = false;
 };

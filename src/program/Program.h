@@ -49,6 +49,9 @@ public:
 		mutable QuadDispatch localDispatchState;
 		// Notes whose playing voices are stopped when this slot is triggered.
 		std::vector<int> notesToStop;
+		// Follow the live tempo: the sample was made for programTempo.
+		bool tempoAdapt = false;
+		float programTempo = 0.f;
 
 		bool isMuteOnly() const { return sample == nullptr; }
 	};

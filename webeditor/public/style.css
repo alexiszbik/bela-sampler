@@ -13,7 +13,7 @@ button.primary:not(:disabled), #save.dirty { background: var(--accent); border-c
 :focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
 label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 input[type=checkbox] { accent-color: var(--accent); margin: 0; }
-.num { width: 64px; text-align: right; cursor: ns-resize; font-variant-numeric: tabular-nums; }
+.num { width: 76px; text-align: right; cursor: ns-resize; font-variant-numeric: tabular-nums; }
 .num:focus { cursor: text; }
 
 main { flex: 1; overflow: auto; min-height: 0; }
@@ -24,7 +24,7 @@ tr.selected td { background: #3a3122; }
 td input, td select { background: transparent; border-color: transparent; padding: 3px 4px; }
 td input:hover, td select:hover { border-color: var(--line); }
 td select option { background: #2a2d31; }
-td .num { width: 52px; }
+td .num { width: 72px; }
 td .sample { width: 100%; min-width: 220px; }
 td .notesToStop { width: 90px; }
 td .default { color: #6b7078; }

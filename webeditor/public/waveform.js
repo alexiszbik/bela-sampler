@@ -4,6 +4,28 @@ import { clampEdit, fadeGain, normalizeGain } from './edit.js';
 const kBlock = 256;
 const kHandle = 9;
 const kGridMinGap = 6; // pixels
+const kSubdivisionMinGap = 14; // pixels
+const kFinestStep = 1 / 16; // of a beat: 1/64 note
+
+// Beats between two lines for a zoom level: subdivisions when there is room, then quarters, bars, every other bar...
+export function gridStep(beatWidth, beatsPerBar) {
+	let step = 1;
+	if (beatWidth < kGridMinGap) {
+		step = beatsPerBar;
+		while (beatWidth * step < kGridMinGap) step *= 2;
+		return step;
+	}
+	while (step > kFinestStep && beatWidth * step / 2 >= kSubdivisionMinGap) step /= 2;
+	return step;
+}
+
+// Nearest line of the grid, or end of the file when it is closer.
+export function snapToGrid(position, origin, spacing, length) {
+	const line = origin + Math.round((position - origin) / spacing) * spacing;
+	return [line, 0, length]
+		.filter(target => target >= 0 && target <= length)
+		.sort((a, b) => Math.abs(a - position) - Math.abs(b - position))[0];
+}
 
 export class Waveform {
 	constructor(canvas, { onEdit, onEditDone, onSeek }) {
@@ -12,6 +34,8 @@ export class Waveform {
 		this.base = document.createElement('canvas');
 		this.playhead = null;
 		this.grid = null; // { beat: length of a beat in samples, beatsPerBar }
+		this.gridOrigin = null; // Keeps the grid still while the start is dragged
+		this.snap = true; // Start and end stick to the visible grid
 		new ResizeObserver(() => this.draw()).observe(canvas);
 		canvas.addEventListener('pointerdown', event => this.pointerDown(event));
 		canvas.addEventListener('pointermove', event => {
@@ -62,8 +86,11 @@ export class Waveform {
 		}
 		const { canvas, edit, wav } = this;
 		canvas.setPointerCapture(event.pointerId);
-		const move = ({ offsetX }) => {
-			const position = this.toPosition(offsetX);
+		this.gridOrigin = edit.start;
+		const move = ({ offsetX, metaKey }) => {
+			let position = this.toPosition(offsetX);
+			// Cmd does the opposite of the current mode
+			if ((handle === 'start' || handle === 'end') && this.snap !== metaKey) position = this.snapped(position);
 			if (handle === 'start') edit.start = Math.min(position, edit.end - 1);
 			if (handle === 'end') edit.end = position;
 			if (handle === 'fadeIn') edit.fadeIn = Math.min(position - edit.start, edit.end - edit.start - edit.fadeOut);
@@ -75,6 +102,8 @@ export class Waveform {
 			canvas.removeEventListener('pointermove', move);
 			canvas.removeEventListener('pointerup', up);
 			canvas.removeEventListener('pointercancel', up);
+			this.gridOrigin = null;
+			this.draw();
 			this.onEditDone();
 		};
 		canvas.addEventListener('pointermove', move);
@@ -107,19 +136,26 @@ export class Waveform {
 		this.drawPlayhead();
 	}
 
-	// Tempo grid, counted from the start of the sample: a clear line on bars, a fainter one on quarter notes.
-	// Lines that would be too close are left out (quarters first, then every other bar).
+	// Beats between two visible lines, or null without a grid.
+	visibleStep() {
+		if (!this.grid || !(this.grid.beat > 0)) return null;
+		return gridStep(this.grid.beat / (this.view.to - this.view.from) * this.canvas.clientWidth, this.grid.beatsPerBar);
+	}
+
+	snapped(position) {
+		const step = this.visibleStep();
+		return step ? snapToGrid(position, this.gridOrigin ?? this.edit.start, step * this.grid.beat, this.wav.length) : position;
+	}
+
+	// Tempo grid, counted from the start of the sample: a clear line on bars, fainter ones on quarter notes and subdivisions.
 	drawGrid(g, width, height) {
-		if (!this.grid || !(this.grid.beat > 0)) return;
+		const beatsPerLine = this.visibleStep();
+		if (!beatsPerLine) return;
 		const { beat, beatsPerBar } = this.grid;
-		const origin = this.edit.start;
-		const beatWidth = beat / (this.view.to - this.view.from) * width;
-		let barsPerLine = 1;
-		while (beatWidth * beatsPerBar * barsPerLine < kGridMinGap) barsPerLine *= 2;
-		const beatsPerLine = beatWidth >= kGridMinGap ? 1 : beatsPerBar * barsPerLine;
+		const origin = this.gridOrigin ?? this.edit.start;
 		const first = Math.ceil((this.view.from - origin) / beat / beatsPerLine) * beatsPerLine;
 		for (let index = first; origin + index * beat <= this.view.to; index += beatsPerLine) {
-			g.fillStyle = index % beatsPerBar === 0 ? '#ffffffc0' : '#ffffff66';
+			g.fillStyle = index % beatsPerBar === 0 ? '#ffffffc0' : Number.isInteger(index) ? '#ffffff66' : '#ffffff2e';
 			g.fillRect(Math.round(this.toX(origin + index * beat)), 0, 1, height);
 		}
 	}

@@ -20,14 +20,16 @@ export async function createHost(wasmBinary, sampleRate) {
 			if (clear) module._engineClearSamples();
 			for (const { name, bytes } of samples) {
 				FS.writeFile('/sample.wav', new Uint8Array(bytes));
-				if (!module.ccall('engineLoadSample', 'number', ['string', 'string'], ['/sample.wav', name])) throw new Error(`${name} : le moteur ne lit pas ce WAV`);
+				if (!module.ccall('engineLoadSample', 'number', ['string', 'string'], ['/sample.wav', name])) throw new Error(`${name}: the engine cannot read this WAV file`);
 			}
 			if (program === null) return;
 			FS.writeFile('/program/program.json', program);
-			if (!module.ccall('engineLoadProgram', 'number', ['string'], ['/program'])) throw new Error('Le moteur refuse ce programme');
+			if (!module.ccall('engineLoadProgram', 'number', ['string'], ['/program'])) throw new Error('The engine rejected this program');
 		},
 
 		playSlot: (index, velocity = 127) => module._enginePlaySlot(index, velocity),
+
+		setTempo: tempo => module._engineSetTempo(tempo),
 
 		// Interleaved view, only valid until the next call. At most 128 frames.
 		process(frameCount) {

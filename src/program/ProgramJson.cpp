@@ -9,6 +9,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 bool ProgramJson::readFile(const std::string& filepath) {
 	FILE* file = fopen(filepath.c_str(), "rb");
@@ -297,6 +298,20 @@ bool ProgramJson::parseReversed(bool& reversed) {
 	return true;
 }
 
+bool ProgramJson::parseBool(bool& value) {
+	skipSpace();
+	for(const bool candidate : {true, false}) {
+		const std::string literal = candidate ? "true" : "false";
+		if(literal.compare(0, literal.size(), cursor, strnlen(cursor, literal.size())) == 0) {
+			cursor += literal.size();
+			value = candidate;
+			return true;
+		}
+	}
+
+	return false;
+}
+
 bool ProgramJson::parseNotesToStop(std::vector<int>& notesToStop) {
 	notesToStop.clear();
 
@@ -438,6 +453,10 @@ bool ProgramJson::parseLayerObject(ProgramSlotDesc& slot) {
 			if(!matchLiteral(':') || !parseReversed(slot.reversed)) {
 				return false;
 			}
+		} else if(matchKey(kTempoAdapt)) {
+			if(!matchLiteral(':') || !parseBool(slot.tempoAdapt)) {
+				return false;
+			}
 		} else if(matchKey(kVolume)) {
 			if(!matchLiteral(':') || !parseFloat(slot.volumeDb)) {
 				return false;
@@ -562,6 +581,7 @@ bool ProgramJson::parseSlotGroup(std::vector<ProgramSlotDesc>& slots) {
 
 	for(ProgramSlotDesc& layer : layers) {
 		layer.midiNote = midiNote;
+		layer.programTempo = programTempo;
 		slots.push_back(layer);
 	}
 
@@ -587,6 +607,14 @@ bool ProgramJson::findSlotsArray() {
 			}
 
 			return true;
+		}
+
+		// Written before the slots
+		if(matchKey(kTempo)) {
+			float tempo = 0.f;
+			if(matchLiteral(':') && parseFloat(tempo) && tempo > 0.f) {
+				programTempo = tempo;
+			}
 		}
 
 		skipValue();
@@ -624,6 +652,7 @@ bool ProgramJson::parseFile(const std::string& filepath, std::vector<ProgramSlot
 	slots.clear();
 	content.clear();
 	cursor = nullptr;
+	programTempo = kDefaultProgramTempo;
 
 	if(!readFile(filepath)) {
 		SAMPLER_LOG("ProgramJson: could not open %s\n", filepath.c_str());

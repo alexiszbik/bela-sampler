@@ -3,7 +3,7 @@
 export function parseWav(arrayBuffer) {
 	const view = new DataView(arrayBuffer);
 	const tag = offset => String.fromCharCode(...new Uint8Array(arrayBuffer, offset, 4));
-	if (view.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('Pas un fichier WAV');
+	if (view.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('Not a WAV file');
 
 	let format = null;
 	let data = null;
@@ -25,7 +25,7 @@ export function parseWav(arrayBuffer) {
 		}
 		offset = body + size + (size & 1);
 	}
-	if (!format || !data) throw new Error('WAV incomplet');
+	if (!format || !data) throw new Error('Incomplete WAV file');
 
 	const { code, channelCount, sampleRate, bits } = format;
 	const kind = `${code}/${bits}`;
@@ -34,7 +34,7 @@ export function parseWav(arrayBuffer) {
 		'1/24': o => ((view.getUint8(o) | (view.getInt16(o + 1, true) << 8)) / 0x800000),
 		'3/32': o => view.getFloat32(o, true),
 	}[kind];
-	if (!read) throw new Error(`Format WAV non géré (${kind} bits)`);
+	if (!read) throw new Error(`Unsupported WAV format (${kind} bits)`);
 
 	const bytes = bits / 8;
 	const length = Math.floor(data.size / (bytes * channelCount));

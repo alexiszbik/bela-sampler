@@ -18,7 +18,7 @@ const loaded = new Map();  // path -> same object, once loaded
 
 // --- Server ---
 
-const kOffline = "L'éditeur ne répond plus : relance ./scripts/edit.sh et garde cette page ouverte, rien n'est perdu";
+const kOffline = 'The editor is not responding: run ./scripts/edit.sh again and keep this page open, nothing is lost';
 
 async function api(method, route, query = {}, body, version) {
 	const response = await fetch(`/api/${route}?${new URLSearchParams(query)}`, {
@@ -47,7 +47,7 @@ async function fetchSample(path) {
 	sizes.set(path, bytes.byteLength);
 	refreshSizes();
 	const wav = parseWav(bytes);
-	if (!wav.length) throw new Error(`${path} est vide`);
+	if (!wav.length) throw new Error(`${path} is empty`);
 	const sample = {
 		path, wav, edit: defaultEdit(wav.length),
 		version: response.headers.get('X-Version'), backups: Number(response.headers.get('X-Backups')),
@@ -66,14 +66,14 @@ function loadSample(path) {
 }
 
 // Megabytes as shown by the Finder
-const formatMb = bytes => `${(bytes / 1e6).toFixed(1)} Mo`;
-// Size of one file: kilobytes under a megabyte, so that small samples do not all show 0.0 Mo
-const formatSize = bytes => (bytes === undefined ? '–' : bytes < 999.5e3 ? `${Math.max(1, Math.round(bytes / 1e3))} ko` : formatMb(bytes));
+const formatMb = bytes => `${(bytes / 1e6).toFixed(1)} MB`;
+// Size of one file: kilobytes under a megabyte, so that small samples do not all show 0.0 MB
+const formatSize = bytes => (bytes === undefined ? '–' : bytes < 999.5e3 ? `${Math.max(1, Math.round(bytes / 1e3))} kB` : formatMb(bytes));
 
 function refreshSizes() {
 	const used = new Set(program?.layers.map(layer => resolveLayer(layer, programs)?.sample).filter(Boolean));
 	const sum = paths => [...paths].reduce((total, path) => total + (sizes.get(path) ?? 0), 0);
-	ui.sizes.textContent = `Programme ${formatMb(sum(used))} · Total ${formatMb(sum(sizes.keys()))}`;
+	ui.sizes.textContent = `Program ${formatMb(sum(used))} · Total ${formatMb(sum(sizes.keys()))}`;
 	program?.layers.forEach((layer, i) => {
 		const cell = ui.rows.children[i]?.querySelector('td.size');
 		const path = resolveLayer(layer, programs)?.sample;
@@ -93,7 +93,7 @@ async function play(layer, from = null) {
 	await player.prepare();
 	if (lastPlayed !== layer) return; // Another row was triggered while loading.
 	const used = new Map(layers.filter(({ sample }) => sample).map(({ sample }) => [sample, loaded.get(sample)]));
-	await player.play(layers.map(item => item.data), layers.findIndex(item => item.layer === layer), used, real, from);
+	await player.play(layers.map(item => item.data), program.tempo, layers.findIndex(item => item.layer === layer), used, real, from);
 }
 
 // The program as the engine plays it: references resolved, ordered by note, without the layers whose sample is missing.
@@ -159,7 +159,7 @@ const save = guarded(async () => {
 	const dirty = programs.filter(isDirty);
 	for (const item of dirty) {
 		const problem = validate(item.layers);
-		if (problem) throw new Error(`${item.name} : ${problem}`);
+		if (problem) throw new Error(`${item.name}: ${problem}`);
 	}
 	writing = true;
 	try {
@@ -172,7 +172,7 @@ const save = guarded(async () => {
 		writing = false;
 		refreshDirty();
 	}
-	if (dirty.length) message(`Enregistré : ${dirty.map(item => item.name).join(', ')}`);
+	if (dirty.length) message(`Saved: ${dirty.map(item => item.name).join(', ')}`);
 });
 
 // --- Number fields: type, arrow keys, or drag vertically ---
@@ -305,14 +305,14 @@ function buildRow(layer) {
 
 	if (isRef(layer)) {
 		const td = cell(null, 'ref');
-		td.colSpan = 14;
+		td.colSpan = 15;
 		const target = element('span');
-		const showTarget = () => { target.textContent = ` ${resolveLayer(layer, programs)?.sample ?? 'introuvable'}`; };
+		const showTarget = () => { target.textContent = ` ${resolveLayer(layer, programs)?.sample ?? 'not found'}`; };
 		const config = { min: 0, max: 127, step: 1, digits: 0, onSet: showTarget, done: () => select(layer, false) };
-		td.append('Réf. programme ', number('refPc', config), ' note ', number('refMidiNote', config), target);
+		td.append('Ref. program ', number('refPc', config), ' note ', number('refMidiNote', config), target);
 		showTarget();
 	} else {
-		const sample = element('input', { className: 'sample', value: layer.sample, placeholder: '(aucun : mute ou stop seulement)', spellcheck: false });
+		const sample = element('input', { className: 'sample', value: layer.sample, placeholder: '(none: mute or stop only)', spellcheck: false });
 		sample.setAttribute('list', 'samples');
 		const mark = () => sample.classList.toggle('missing', layer.sample !== '' && !samplePaths.includes(layer.sample));
 		sample.addEventListener('change', () => {
@@ -325,13 +325,13 @@ function buildRow(layer) {
 		cell(null, 'size');
 		cell(choice('mode', options.mode));
 		cell(choice('bus', options.bus));
-		cell(number('volume', { min: -80, max: 24, step: 0.5, fine: 0.1 }));
-		cell(number('pitch', { min: -48, max: 48, step: 1, fine: 0.1, onSet: () => refreshEdit() }));
-		cell(number('pan', { min: -100, max: 100, step: 5, fine: 1 }));
+		cell(number('volume', { min: -80, max: 24, step: 0.5, fine: 0.1, digits: 4 }));
+		cell(number('pitch', { min: -48, max: 48, step: 1, fine: 0.1, digits: 4, onSet: () => refreshEdit() }));
+		cell(number('pan', { min: -100, max: 100, step: 5, fine: 1, digits: 4 }));
 		cell(choice('muteGroup', options.group));
 		const notesToStop = element('input', {
 			className: 'notesToStop', value: layer.notesToStop.join(', '), placeholder: '–', spellcheck: false,
-			title: 'Notes MIDI arrêtées quand cette note est jouée, par exemple : 40, 41, 42',
+			title: 'MIDI notes stopped when this note is played, for example: 40, 41, 42',
 		});
 		notesToStop.addEventListener('change', () => {
 			const notes = parseNotesToStop(notesToStop.value);
@@ -345,10 +345,16 @@ function buildRow(layer) {
 		reversed.addEventListener('change', () => change(null, () => { layer.reversed = Number(reversed.checked); }));
 		cell(reversed);
 		cell(choice('playmode', options.playmode));
-		cell(number('granularSpeed', { min: 0.01, max: 16, step: 0.1, fine: 0.01 }));
+		cell(number('granularSpeed', { min: 0.01, max: 16, step: 0.1, fine: 0.01, digits: 4 }));
+		const tempoAdapt = element('input', {
+			type: 'checkbox', checked: layer.tempoAdapt,
+			title: 'Follows the live tempo: changes the speed in granular mode, the pitch in normal mode',
+		});
+		tempoAdapt.addEventListener('change', () => change(null, () => { layer.tempoAdapt = tempoAdapt.checked; }));
+		cell(tempoAdapt);
 	}
 
-	const remove = element('button', { textContent: '✕', title: 'Supprimer ce layer (Cmd+Z pour annuler)', tabIndex: -1 });
+	const remove = element('button', { textContent: '✕', title: 'Delete this layer (Cmd+Z to undo)', tabIndex: -1 });
 	remove.addEventListener('click', event => {
 		event.stopPropagation();
 		const index = program.layers.indexOf(layer);
@@ -367,7 +373,7 @@ function select(layer, listen = false) {
 	const path = layer && resolveLayer(layer, programs)?.sample;
 	showSample();
 	if (path) {
-		loadSample(path).then(() => { if (selected === layer) showSample(); }, error => message(`${path} : ${error.message}`, true));
+		loadSample(path).then(() => { if (selected === layer) showSample(); }, error => message(`${path}: ${error.message}`, true));
 	}
 	if (listen && layer && ui.autoPlay.checked) guarded(play)(layer);
 }
@@ -404,13 +410,21 @@ const waveform = new Waveform(ui.wave, {
 	onSeek: position => selected && guarded(play)(selected, position),
 });
 
+// The choice is kept from one session to the next.
+ui.snap.checked = localStorage.getItem('snap') !== 'off';
+waveform.snap = ui.snap.checked;
+ui.snap.addEventListener('change', () => {
+	waveform.snap = ui.snap.checked;
+	localStorage.setItem('snap', ui.snap.checked ? 'on' : 'off');
+});
+
 function listenToEdit() {
 	if (selected && ui.autoPlay.checked) guarded(play)(selected);
 }
 
-// Tempo of the program: only used for the grid of the waveform, the effects keep their own tempo.
+// Tempo of the program: grid of the waveform, and reference of the layers that follow the live tempo.
 const showTempo = numberField(ui.tempo, {
-	min: () => 20, max: () => 300, step: 1, fine: 0.1, digits: 1,
+	min: () => 20, max: () => 300, step: 1, fine: 0.1, digits: 4,
 	get: () => program?.tempo ?? kDefaultTempo,
 	set: value => {
 		if (!program || value === program.tempo) return;
@@ -458,16 +472,16 @@ const formatDb = db => (Number.isFinite(db) ? `${db > 0 ? '+' : ''}${db.toFixed(
 function showSample() {
 	const path = selected && resolveLayer(selected, programs)?.sample;
 	const sample = selectedSample();
-	ui.sampleName.textContent = path || 'Aucun sample';
+	ui.sampleName.textContent = path || 'No sample';
 	const others = programs.filter(item => item !== program && item.layers.some(layer => layer.sample && layer.sample === path));
-	ui.sharedWith.textContent = others.length ? `Aussi utilisé dans ${others.map(item => item.name).join(', ')}` : '';
+	ui.sharedWith.textContent = others.length ? `Also used in ${others.map(item => item.name).join(', ')}` : '';
 	ui.tools.inert = !sample;
 	ui.reveal.disabled = !sample;
 	ui.sampleInfo.textContent = '';
 	if (sample) {
 		const { channels, sampleRate, bits, length } = sample.wav;
 		const peak = channels.reduce((max, data) => data.reduce((m, v) => Math.max(m, Math.abs(v)), max), 0);
-		ui.sampleInfo.textContent = `${channels.length > 1 ? 'stéréo' : 'mono'} · ${sampleRate} Hz · ${bits} bits · ${(length / sampleRate).toFixed(3)} s · crête ${formatDb(gainToDb(peak))}`;
+		ui.sampleInfo.textContent = `${channels.length > 1 ? 'stereo' : 'mono'} · ${sampleRate} Hz · ${bits} bits · ${(length / sampleRate).toFixed(3)} s · peak ${formatDb(gainToDb(peak))}`;
 	}
 	refreshEdit();
 }
@@ -484,7 +498,7 @@ function refreshEdit() {
 	ui.toMono.disabled = !(sample?.wav.channels.length > 1);
 	ui.reset.disabled = !edited;
 	ui.revert.disabled = !sample?.backups;
-	ui.revert.textContent = sample?.backups ? `Version précédente (${sample.backups})` : 'Version précédente';
+	ui.revert.textContent = sample?.backups ? `Previous version (${sample.backups})` : 'Previous version';
 	refreshRows();
 }
 
@@ -500,7 +514,7 @@ function editSample(action) {
 function trim(keys) {
 	editSample(({ wav, edit }) => {
 		const sound = findSound(wav.channels, wav.sampleRate, threshold);
-		if (!sound) { message(`Rien au-dessus de ${threshold} dB`, true); return; }
+		if (!sound) { message(`Nothing above ${threshold} dB`, true); return; }
 		keys.forEach(key => { edit[key] = sound[key]; });
 	});
 }
@@ -529,7 +543,7 @@ const writeSample = action => guarded(async () => {
 const apply = writeSample(async ({ path, wav, edit, version }) => {
 	if (isIdentity(edit, wav.length)) return;
 	await api('PUT', 'sample', { path }, writeWav({ ...wav, channels: renderEdit(wav.channels, edit) }), version);
-	message(`Écrit : ${path}`);
+	message(`Written: ${path}`);
 });
 
 // Asks which channel of a stereo file to keep: 0 (left), 1 (right) or null when cancelled.
@@ -552,7 +566,7 @@ const toMono = guarded(async () => {
 	if (side === null) return;
 	await writeSample(async ({ path, wav, version }) => {
 		await api('PUT', 'sample', { path }, writeWav({ ...wav, channels: [wav.channels[side]] }), version);
-		message(`Passé en mono (canal ${side === 0 ? 'gauche' : 'droit'}) : ${path}`);
+		message(`Converted to mono (${side === 0 ? 'left' : 'right'} channel): ${path}`);
 	})();
 	const written = loaded.get(sample.path);
 	if (written && written !== sample) {
@@ -563,7 +577,7 @@ const toMono = guarded(async () => {
 
 const revert = writeSample(async ({ path, version }) => {
 	await api('POST', 'revert', { path }, undefined, version);
-	message(`Version précédente remise : ${path}`);
+	message(`Previous version restored: ${path}`);
 });
 
 // --- Import by drag and drop ---
@@ -597,7 +611,7 @@ const importFiles = guarded(async files => {
 	for (const file of files) {
 		const path = await importSample(folder, file);
 		addLayer(path);
-		message(`Importé : ${path}`);
+		message(`Imported: ${path}`);
 	}
 });
 
@@ -616,16 +630,16 @@ const createProgram = guarded(async files => {
 	const folder = files[0].webkitRelativePath.split('/')[0];
 	const direct = files.filter(file => file.webkitRelativePath.split('/').length === 2);
 	const picked = pickFolderSamples(direct.map(file => file.name)).map(index => direct[index]);
-	if (!picked.length) throw new Error(`Aucun sample dans ${folder}`);
+	if (!picked.length) throw new Error(`No sample in ${folder}`);
 	const name = folder.toLowerCase().replace(/[^a-z0-9_-]/g, '');
-	if (!name) throw new Error(`Le nom du dossier ${folder} ne donne pas de nom de programme`);
-	if (programs.some(item => item.name === name)) throw new Error(`Le programme ${name} existe déjà`);
+	if (!name) throw new Error(`The folder name ${folder} does not give a program name`);
+	if (programs.some(item => item.name === name)) throw new Error(`The program ${name} already exists`);
 
 	writing = true;
 	try {
 		const paths = [];
 		for (const [i, file] of picked.entries()) {
-			message(`Import ${i + 1}/${picked.length} : ${file.name}`);
+			message(`Importing ${i + 1}/${picked.length}: ${file.name}`);
 			const target = `${folder}/${file.name.replace(/\.[^.]+$/, '')}.wav`.toLowerCase();
 			paths.push(samplePaths.find(path => path.toLowerCase() === target) ?? await importSample(folder, file));
 		}
@@ -634,7 +648,7 @@ const createProgram = guarded(async files => {
 		addProgram({ ...created, data: JSON.parse(text) });
 		refreshDirty();
 		openProgram(programs.length - 1);
-		message(`Programme créé : ${name} (PC ${created.pc}, ${paths.length} samples à partir de la note ${kFirstNote})`);
+		message(`Program created: ${name} (PC ${created.pc}, ${paths.length} samples from note ${kFirstNote})`);
 	} finally {
 		writing = false;
 	}
@@ -642,12 +656,12 @@ const createProgram = guarded(async files => {
 
 const exportHeader = guarded(async () => {
 	const text = toHeaderText(program, programs);
-	if (!text) throw new Error(`${program.name} : aucun sample à exporter`);
+	if (!text) throw new Error(`${program.name}: no sample to export`);
 	const fileName = headerFileName(program.name);
 	if (window.showSaveFilePicker) {
 		let handle;
 		try {
-			handle = await showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'Header C++', accept: { 'text/x-c': ['.h'] } }] });
+			handle = await showSaveFilePicker({ suggestedName: fileName, types: [{ description: 'C++ header', accept: { 'text/x-c': ['.h'] } }] });
 		} catch (error) {
 			if (error.name === 'AbortError') return;
 			throw error;
@@ -655,12 +669,12 @@ const exportHeader = guarded(async () => {
 		const writable = await handle.createWritable();
 		await writable.write(text);
 		await writable.close();
-		message(`Exporté : ${handle.name}`);
+		message(`Exported: ${handle.name}`);
 	} else {
 		const link = element('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain' })), download: fileName });
 		link.click();
 		URL.revokeObjectURL(link.href);
-		message(`Exporté dans les téléchargements : ${fileName}`);
+		message(`Exported to the downloads folder: ${fileName}`);
 	}
 });
 
@@ -676,7 +690,7 @@ const meterViews = player.outputNames.map((name, i) => {
 	const level = element('div', { className: 'level' });
 	const track = element('div', { className: 'track' });
 	const number = element('span', { textContent: i + 1 });
-	const view = element('div', { title: `Sortie ${i + 1} : ${name}` });
+	const view = element('div', { title: `Output ${i + 1}: ${name}` });
 	track.append(level);
 	view.append(track, number, element('span', { textContent: name.replace('Front ', 'F').replace('Rear ', 'R') }));
 	ui.meters.append(view);

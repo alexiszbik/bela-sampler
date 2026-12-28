@@ -89,6 +89,9 @@ void SamplerEngine::onControlChange(int controller, int value, int channel) {
 		if (controller == 10) {
 			double newTempo = value + 60;
 			mixBuses.setTempo(newTempo);
+			for(SamplerVoice& voice : playerPool) {
+				voice.setLiveTempo(static_cast<float>(newTempo));
+			}
 		}
 		return;
 	}

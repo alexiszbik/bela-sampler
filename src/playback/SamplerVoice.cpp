@@ -14,7 +14,7 @@ void SamplerVoice::playOn(Program::Slot& slot, int velocity, size_t busChannelCo
 	}
 
 	const bool loop = slot.mode == Program::SlotMode::Gate;
-	const bool isGranular = slot.playMode == Program::SlotPlayMode::Granular;
+	isGranular = slot.playMode == Program::SlotPlayMode::Granular;
 	const float pitchSpeed = semitonesToPlaybackSpeed(slot.pitchSemitones);
 	const float velocityGain = static_cast<float>(velocity) / 127.f;
 	gain = velocityGain * velocityGain * dBtoRMS(slot.volumeDb);
@@ -34,11 +34,12 @@ void SamplerVoice::playOn(Program::Slot& slot, int velocity, size_t busChannelCo
 	player.setPlayMode(isGranular ? SamplePlayer::Granular : SamplePlayer::Normal);
 
 	if(isGranular) {
-		player.setGranularSpeed(slot.granularSpeed);
 		player.setGranularPitch(pitchSpeed);
-	} else {
-		player.setSpeed(pitchSpeed);
 	}
+
+	slotSpeed = isGranular ? slot.granularSpeed : pitchSpeed;
+	slotTempo = slot.tempoAdapt ? slot.programTempo : 0.f;
+	updateSpeed();
 
 	player.trigger();
 
@@ -51,6 +52,23 @@ void SamplerVoice::stop() {
 	player.stop();
 	playingNote = -1;
 	clearActiveSlot();
+}
+
+void SamplerVoice::setLiveTempo(float tempo) {
+	liveTempo = tempo;
+	updateSpeed();
+}
+
+// Granular: the sample is read faster or slower and keeps its pitch. Normal: it is repitched.
+void SamplerVoice::updateSpeed() {
+	const bool isAdapted = liveTempo > 0.f && slotTempo > 0.f;
+	const float adaptedSpeed = isAdapted ? slotSpeed * liveTempo / slotTempo : slotSpeed;
+
+	if(isGranular) {
+		player.setGranularSpeed(adaptedSpeed);
+	} else {
+		player.setSpeed(adaptedSpeed);
+	}
 }
 
 void SamplerVoice::setVoiceBinding(const VoiceBinding& binding) {

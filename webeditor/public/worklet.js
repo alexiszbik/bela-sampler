@@ -12,7 +12,7 @@ class EngineProcessor extends AudioWorkletProcessor {
 		createHost(processorOptions.wasm, sampleRate).then(host => {
 			this.host = host;
 			this.port.postMessage({ ready: true });
-		}, error => this.port.postMessage({ error: `Moteur audio : ${error.message}` }));
+		}, error => this.port.postMessage({ error: `Audio engine: ${error.message}` }));
 
 		this.port.onmessage = ({ data }) => {
 			try {

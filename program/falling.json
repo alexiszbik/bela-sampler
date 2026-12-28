@@ -119,6 +119,7 @@
           "sample": "Falling/fa riz.WAV",
           "mode": "mono",
           "volume": -3.0,
+          "tempoAdapt": true,
           "bus": "hats"
         }
       ]
@@ -130,6 +131,7 @@
           "sample": "Falling/fa riz2.WAV",
           "mode": "mono",
           "volume": -6.0,
+          "tempoAdapt": true,
           "bus": "hats"
         }
       ]
@@ -141,6 +143,7 @@
           "sample": "Falling/fa tamb.WAV",
           "mode": "mono",
           "volume": -12.0,
+          "tempoAdapt": true,
           "bus": "hats"
         }
       ]
@@ -152,6 +155,7 @@
           "sample": "Falling/fa toms.WAV",
           "mode": "mono",
           "volume": -6.0,
+          "tempoAdapt": true,
           "bus": "toms"
         }
       ]
@@ -163,6 +167,7 @@
           "sample": "Falling/fa cymb.WAV",
           "mode": "mono",
           "volume": -5.0,
+          "tempoAdapt": true,
           "bus": "hats"
         }
       ]
@@ -174,18 +179,27 @@
           "sample": "Falling/fa_interludeWave.wav",
           "mode": "mono",
           "volume": -5.0,
+          "playmode": "granular",
+          "granularSpeed": 1.0,
+          "tempoAdapt": true,
           "bus": "sample",
           "dispatch": "all"
         },
         {
           "sample": "Falling/fa_interludvoxA.wav",
           "mode": "mono",
-          "volume": -6.0
+          "volume": -6.0,
+          "playmode": "granular",
+          "granularSpeed": 1.0,
+          "tempoAdapt": true
         },
         {
           "sample": "Falling/fa_interludvoxB.wav",
           "mode": "mono",
           "volume": -6.0,
+          "playmode": "granular",
+          "granularSpeed": 1.0,
+          "tempoAdapt": true,
           "dispatch": "rear"
         }
       ]
@@ -198,6 +212,9 @@
           "mode": "mono",
           "volume": -12.0,
           "pitch": -12.0,
+          "playmode": "granular",
+          "granularSpeed": 0.5,
+          "tempoAdapt": true,
           "bus": "sample",
           "dispatch": "sideLeft"
         },
@@ -206,6 +223,9 @@
           "mode": "mono",
           "volume": -12.0,
           "pitch": -12.0,
+          "playmode": "granular",
+          "granularSpeed": 0.5,
+          "tempoAdapt": true,
           "bus": "sample",
           "dispatch": "sideRight"
         }
@@ -219,6 +239,9 @@
           "mode": "mono",
           "volume": -9.0,
           "pitch": -7.0,
+          "playmode": "granular",
+          "granularSpeed": 0.6674,
+          "tempoAdapt": true,
           "bus": "sample"
         }
       ]
@@ -231,6 +254,9 @@
           "mode": "mono",
           "volume": -7.0,
           "pitch": -7.0,
+          "playmode": "granular",
+          "granularSpeed": 0.6674,
+          "tempoAdapt": true,
           "bus": "sample",
           "dispatch": "rear"
         }

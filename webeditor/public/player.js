@@ -24,7 +24,7 @@ export function audioContext() {
 async function createNode() {
 	const ctx = audioContext();
 	const response = await fetch('/engine/engine.wasm');
-	if (!response.ok) throw new Error('Moteur audio absent : lance ./scripts/build_web_engine.sh puis recharge la page');
+	if (!response.ok) throw new Error('Audio engine not found: run ./scripts/build_web_engine.sh, then reload the page');
 	const wasm = await response.arrayBuffer();
 	await ctx.audioWorklet.addModule('/worklet.js');
 	const worklet = new AudioWorkletNode(ctx, 'sampler-engine', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm } });
@@ -72,7 +72,7 @@ export function startFrom(channels, position, { mode, reversed }) {
 
 // layers: the program without references, ordered by note. samples: Map path -> { wav, edit, version }.
 // owner: identifies the layer for isPlaying. from: optional start position in the source sample.
-export async function play(layers, index, samples, owner, from = null) {
+export async function play(layers, tempo, index, samples, owner, from = null) {
 	const worklet = await prepare();
 	const layer = layers[index];
 	const { wav, edit } = samples.get(layer.sample);
@@ -94,7 +94,7 @@ export async function play(layers, index, samples, owner, from = null) {
 		changed.push({ name: path, bytes: writeWav({ ...sample.wav, channels }) });
 	}
 	// Loading the program again restarts the random, forward and backward dispatch: only when needed.
-	const text = toJsonText(layers);
+	const text = toJsonText(layers, tempo);
 	const program = isNew || text !== sentProgram ? text : null;
 	sentProgram = text;
 

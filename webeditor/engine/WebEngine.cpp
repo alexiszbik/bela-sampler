@@ -70,6 +70,11 @@ EXPORT void enginePlaySlot(int index, int velocity) {
 	gEngine.triggerSlot(program->getSlots()[static_cast<size_t>(index)], velocity);
 }
 
+// Same control change as on the board: 60 to 187 BPM.
+EXPORT void engineSetTempo(int tempo) {
+	gEngine.onControlChange(10, tempo - 60, kCommonChannel);
+}
+
 // Interleaved, one channel per output of the board.
 EXPORT const float* engineProcess(int frameCount) {
 	for(size_t i = 0; i < static_cast<size_t>(frameCount) && i < kMaxFrames; ++i) {

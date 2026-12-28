@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { parseWav, writeWav } from './public/wav.js';
 import { clampEdit, defaultEdit, findSound, renderEdit } from './public/edit.js';
 import { fromJson, headerFileName, kDefaultTempo, newProgramLayers, parseNotesToStop, pickFolderSamples, tempoFromJson, toHeaderText, toJsonText, validate } from './public/model.js';
+import { gridStep, snapToGrid } from './public/waveform.js';
 import { startFrom } from './public/player.js';
 
 const programDir = new URL('../program/', import.meta.url);
@@ -38,6 +39,12 @@ test('stop lists are kept, also on a layer without sample', () => {
 	assert.deepEqual(JSON.parse(toJsonText(layers)).slots, slots);
 	assert.deepEqual(parseNotesToStop('41, 40 41 x 200'), [40, 41]);
 	assert.match(validate(fromJson({ slots: [{ midiNote: 36, layers: [{ mode: 'poly' }] }] })), /stop/);
+});
+
+test('tempoAdapt is only written when it is on', () => {
+	const text = tempoAdapt => toJsonText(fromJson({ slots: [{ midiNote: 36, layers: [{ sample: 'a.wav', mode: 'poly', tempoAdapt }] }] }));
+	assert.equal(JSON.parse(text(true)).slots[0].layers[0].tempoAdapt, true);
+	assert.ok(!text(false).includes('tempoAdapt'));
 });
 
 test('WAV round trip is lossless', () => {
@@ -92,6 +99,14 @@ test('new program: one layer per sample from note 36, at +6 dB', () => {
 	assert.deepEqual(JSON.parse(toJsonText(layers)).slots[1], { midiNote: 37, layers: [{ sample: 'kit/b.wav', mode: 'poly', volume: 6 }] });
 });
 
+test('snap to the visible grid', () => {
+	assert.deepEqual([1, 3, 6, 20, 28, 56, 500, 9999].map(width => gridStep(width, 4)), [8, 4, 1, 1, 0.5, 0.25, 0.0625, 0.0625]);
+	assert.equal(snapToGrid(1240, 100, 500, 10000), 1100);
+	assert.equal(snapToGrid(1360, 100, 500, 10000), 1600);
+	assert.equal(snapToGrid(20, 300, 500, 10000), 0); // Start of the file
+	assert.equal(snapToGrid(9950, 100, 500, 10000), 10000); // End of the file
+});
+
 test('starting elsewhere in a sample', () => {
 	const from = (mode, reversed) => [...startFrom([new Float32Array([0, 1, 2, 3])], 1, { mode, reversed })[0]];
 	assert.deepEqual(from('poly', 0), [1, 2, 3]);
@@ -117,6 +132,25 @@ test('the C++ engine sends a layer to the expected outputs', { skip: !fs.existsS
 	assert.equal(outputs({ sample: 'k/stereo.wav' }), '0 0 0 0 0.25 0.25 0 0');
 	assert.equal(outputs({ sample: 'k/stereo.wav', dispatch: 'rear' }), '0 0 0 0 0 0 0.25 0.25');
 	assert.equal(outputs({ sample: 'k/mono.wav', dispatch: 'all' }), '0 0 0 0 0.5 0.5 0.5 0.5');
+	// 1 s ramp at 100 BPM: its level tells how far it was read. The tempo changes to 150 BPM after half a second.
+	const ramp = Float32Array.from({ length: 44100 }, (_, i) => i / 44100);
+	const readAfter = fields => {
+		const program = toJsonText(fromJson({ slots: [{ midiNote: 36, layers: [{ sample: 'k/ramp.wav', mode: 'poly', ...fields }] }] }), 100);
+		host.load({ clear: true, samples: [{ name: 'k/ramp.wav', bytes: writeWav({ channels: [ramp], sampleRate: 44100, bits: 16 }) }], program });
+		host.setTempo(100);
+		host.playSlot(0);
+		for (let block = 0; block < 172; block++) host.process(128);
+		host.setTempo(150);
+		for (let block = 0; block < 68; block++) host.process(128);
+		return host.process(128)[4] / 0.501;
+	};
+	const steady = 240 * 128 / 44100;
+	const adapted = (172 + 68 * 1.5) * 128 / 44100;
+	assert.ok(Math.abs(readAfter({}) - steady) < 0.001);
+	assert.ok(Math.abs(readAfter({ tempoAdapt: true }) - adapted) < 0.001);
+	assert.ok(Math.abs(readAfter({ playmode: 'granular' }) - steady) < 0.03);
+	assert.ok(Math.abs(readAfter({ playmode: 'granular', tempoAdapt: true }) - adapted) < 0.05);
+
 	// A slowed down tone keeps its level, whatever the speed
 	const tone = Float32Array.from({ length: 44100 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * 220 * i / 44100));
 	for (const granularSpeed of [0.25, 0.5, 1, 1.5]) {

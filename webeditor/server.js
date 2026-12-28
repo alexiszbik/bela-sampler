@@ -24,8 +24,8 @@ class HttpError extends Error {
 
 function inside(dir, rel, extension) {
 	const full = path.resolve(dir, rel ?? '');
-	if (!full.startsWith(path.resolve(dir) + path.sep)) throw new HttpError(400, 'Chemin invalide');
-	if (extension && path.extname(full).toLowerCase() !== extension) throw new HttpError(400, `Extension ${extension} attendue`);
+	if (!full.startsWith(path.resolve(dir) + path.sep)) throw new HttpError(400, 'Invalid path');
+	if (extension && path.extname(full).toLowerCase() !== extension) throw new HttpError(400, `Expected a ${extension} file`);
 	return full;
 }
 
@@ -36,7 +36,7 @@ async function versionOf(file) {
 
 async function checkVersion(req, file) {
 	if (req.headers['x-version'] !== await versionOf(file)) {
-		throw new HttpError(409, 'Le fichier a changé sur le disque depuis son chargement. Recharge la page.');
+		throw new HttpError(409, 'The file has changed on disk since it was loaded. Reload the page.');
 	}
 }
 
@@ -45,7 +45,7 @@ async function readBody(req) {
 	let size = 0;
 	for await (const chunk of req) {
 		size += chunk.length;
-		if (size > kMaxBody) throw new HttpError(413, 'Fichier trop gros');
+		if (size > kMaxBody) throw new HttpError(413, 'File too large');
 		chunks.push(chunk);
 	}
 	return Buffer.concat(chunks);
@@ -60,7 +60,7 @@ async function writeAtomic(file, data) {
 
 function checkWav(body) {
 	if (body.length < 44 || body.toString('latin1', 0, 4) !== 'RIFF' || body.toString('latin1', 8, 12) !== 'WAVE') {
-		throw new HttpError(400, 'WAV invalide');
+		throw new HttpError(400, 'Invalid WAV file');
 	}
 }
 
@@ -93,15 +93,15 @@ const routes = {
 	// Creates the program file and adds it to the map on the next free PC.
 	'POST /api/new-program': async (req, query) => {
 		const name = query.get('file');
-		if (!/^[a-z0-9_-]+\.json$/.test(name ?? '') || name === 'program_map.json') throw new HttpError(400, 'Nom de programme invalide');
+		if (!/^[a-z0-9_-]+\.json$/.test(name ?? '') || name === 'program_map.json') throw new HttpError(400, 'Invalid program name');
 		const file = inside(dirs.program, name, '.json');
 		const body = await readBody(req);
-		try { JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'JSON invalide'); }
+		try { JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON'); }
 		const mapFile = path.join(dirs.program, 'program_map.json');
 		const map = JSON.parse(await fs.readFile(mapFile, 'utf8'));
-		if (map.programs.some(entry => entry.file === name)) throw new HttpError(409, `Le programme ${name} existe déjà`);
+		if (map.programs.some(entry => entry.file === name)) throw new HttpError(409, `The program ${name} already exists`);
 		await fs.writeFile(file, body, { flag: 'wx' }).catch(error => {
-			throw error.code === 'EEXIST' ? new HttpError(409, `Le fichier ${name} existe déjà`) : error;
+			throw error.code === 'EEXIST' ? new HttpError(409, `The file ${name} already exists`) : error;
 		});
 		const pc = Math.max(-1, ...map.programs.map(entry => entry.pc)) + 1;
 		map.programs.push({ pc, file: name });
@@ -112,7 +112,7 @@ const routes = {
 	'PUT /api/program': async (req, query) => {
 		const file = inside(dirs.program, query.get('file'), '.json');
 		const body = await readBody(req);
-		try { JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'JSON invalide'); }
+		try { JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON'); }
 		await checkVersion(req, file);
 		await writeAtomic(file, body);
 		return { version: await versionOf(file) };
@@ -148,7 +148,7 @@ const routes = {
 		const rel = query.get('path');
 		const file = inside(dirs.samples, rel, '.wav');
 		const last = (await listBackups(rel)).at(-1);
-		if (!last) throw new HttpError(404, 'Aucune version précédente');
+		if (!last) throw new HttpError(404, 'No previous version');
 		await checkVersion(req, file);
 		const backup = path.join(inside(dirs.backups, rel), last);
 		await writeAtomic(file, await fs.readFile(backup));
@@ -169,7 +169,7 @@ const routes = {
 		checkWav(body);
 		await fs.mkdir(path.dirname(file), { recursive: true });
 		await fs.writeFile(file, body, { flag: 'wx' }).catch(error => {
-			throw error.code === 'EEXIST' ? new HttpError(409, 'Un sample du même nom existe déjà') : error;
+			throw error.code === 'EEXIST' ? new HttpError(409, 'A sample with the same name already exists') : error;
 		});
 		return {};
 	},
@@ -180,7 +180,7 @@ function checkOrigin(req) {
 	const hosts = [`localhost:${port}`, `127.0.0.1:${port}`];
 	const { host, origin } = req.headers;
 	if (!hosts.includes(host) || (origin && !hosts.some(h => origin === `http://${h}`))) {
-		throw new HttpError(403, 'Origine refusée');
+		throw new HttpError(403, 'Origin not allowed');
 	}
 }
 
@@ -197,7 +197,7 @@ const server = http.createServer(async (req, res) => {
 			res.end(isBinary ? result : JSON.stringify(result));
 			return;
 		}
-		if (req.method !== 'GET') throw new HttpError(404, 'Introuvable');
+		if (req.method !== 'GET') throw new HttpError(404, 'Not found');
 		const file = inside(dirs.public, '.' + (url.pathname === '/' ? '/index.html' : url.pathname));
 		const data = await fs.readFile(file);
 		res.setHeader('Content-Type', types[path.extname(file)] ?? 'application/octet-stream');
@@ -206,7 +206,7 @@ const server = http.createServer(async (req, res) => {
 		const status = error.status ?? (error.code === 'ENOENT' ? 404 : 500);
 		if (status === 500) console.error(error);
 		res.writeHead(status, { 'Content-Type': 'application/json' });
-		res.end(JSON.stringify({ error: status === 404 && !error.status ? 'Fichier introuvable' : error.message }));
+		res.end(JSON.stringify({ error: status === 404 && !error.status ? 'File not found' : error.message }));
 	}
 });
 
@@ -215,11 +215,11 @@ const openBrowser = () => process.argv.includes('--open') && execFile('open', [a
 
 server.on('error', error => {
 	if (error.code !== 'EADDRINUSE') throw error;
-	console.error(`Port ${port} déjà utilisé : l'éditeur tourne sans doute déjà (${address}).`);
+	console.error(`Port ${port} is already in use: the editor is probably already running (${address}).`);
 	openBrowser();
 	process.exitCode = 1;
 });
 server.listen(port, '127.0.0.1', () => {
-	console.log(`Sample editor: ${address} (Ctrl-C pour quitter)`);
+	console.log(`Sample editor: ${address} (Ctrl-C to quit)`);
 	openBrowser();
 });

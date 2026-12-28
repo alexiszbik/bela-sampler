@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Bela sampler</title>
@@ -7,24 +7,24 @@
 </head>
 <body>
 <header>
-	<select id="program" title="Programme"></select>
-	<label title="Tempo du programme : sert à la grille de la forme d'onde, pas aux effets">Tempo <input id="tempo" class="num"> BPM</label>
-	<button id="save" title="Cmd+S">Enregistrer</button>
-	<button id="addLayer" title="Ajoute un layer sur la note qui suit la plus haute du programme">+ Layer</button>
-	<button id="newProgram" title="Choisir un dossier de samples : un layer par sample à partir de la note 36, volume +6 dB">Nouveau programme</button>
-	<button id="exportHeader" title="Écrit les constantes de notes du programme dans un fichier .h">Exporter .h</button>
-	<button id="stop" title="Arrête la lecture — Échap">■ Stop</button>
-	<label><input type="checkbox" id="autoPlay" checked> Écoute auto</label>
-	<span id="sizes" title="Taille des fichiers WAV : samples du programme affiché · tous les samples de samplesfolder"></span>
+	<select id="program" title="Program"></select>
+	<label title="Tempo of the program: grid of the waveform, and reference for the layers that follow the tempo">Tempo <input id="tempo" class="num"> BPM</label>
+	<button id="save" title="Cmd+S">Save</button>
+	<button id="addLayer" title="Adds a layer on the note after the highest one of the program">+ Layer</button>
+	<button id="newProgram" title="Choose a folder of samples: one layer per sample from note 36, volume +6 dB">New program</button>
+	<button id="exportHeader" title="Writes the note constants of the program to a .h file">Export .h</button>
+	<button id="stop" title="Stops playback — Esc">■ Stop</button>
+	<label><input type="checkbox" id="autoPlay" checked> Auto play</label>
+	<span id="sizes" title="Size of the WAV files: samples of the current program · all the samples in samplesfolder"></span>
 	<span id="message" role="status"></span>
-	<span class="hint">↑↓ choisir · Espace écouter · glisser sur un nombre pour le régler (Maj = fin) · Cmd+Z annuler · déposer un fichier audio pour l'importer</span>
+	<span class="hint">↑↓ select · Space play · drag a number to change it (Shift = fine) · Cmd+Z undo · drop an audio file to import it</span>
 </header>
 
 <main>
 	<table>
 		<thead><tr>
-			<th></th><th>Note</th><th></th><th>Sample</th><th>Poids</th><th>Mode</th><th>Bus</th><th>Vol dB</th><th>Pitch</th><th>Pan</th>
-			<th>Mute</th><th>Stop</th><th>Dispatch</th><th>QuadDispatch</th><th>Rev</th><th>Lecture</th><th>Vitesse</th><th></th>
+			<th></th><th>Note</th><th></th><th>Sample</th><th>Size</th><th>Mode</th><th>Bus</th><th>Vol dB</th><th>Pitch</th><th>Pan</th>
+			<th>Mute</th><th>Stop</th><th>Dispatch</th><th>QuadDispatch</th><th>Rev</th><th>Playback</th><th>Speed</th><th>Tempo adapt</th><th></th>
 		</tr></thead>
 		<tbody id="rows"></tbody>
 	</table>
@@ -32,43 +32,45 @@
 
 <section id="editor">
 	<div class="bar">
-		<strong id="sampleName">Aucun sample</strong>
+		<strong id="sampleName">No sample</strong>
 		<span id="sampleInfo"></span>
 		<span id="sharedWith"></span>
 		<span class="spacer"></span>
-		<button id="reveal">Afficher dans le Finder</button>
+		<button id="reveal">Show in Finder</button>
 	</div>
 	<div id="view">
 		<canvas id="wave"></canvas>
-		<div id="meters" title="Sorties de la carte où va le layer écouté"></div>
+		<div id="meters" title="Outputs of the board used by the layer being played"></div>
 	</div>
 	<div class="bar" id="tools">
-		<button id="trim" title="Place le début et la fin autour du son">Couper les silences</button>
-		<button id="trimEnd" title="Place seulement la fin">Fin seulement</button>
-		<button id="toMono" title="Réécrit le WAV stéréo en mono en gardant un seul canal (l'ancienne version est gardée)">Mono…</button>
-		<label>Seuil <input id="threshold" class="num" value="-60"> dB</label>
+		<button id="trim" title="Moves the start and the end around the sound">Trim silence</button>
+		<button id="trimEnd" title="Only moves the end">End only</button>
+		<button id="toMono" title="Rewrites the stereo WAV as mono with only one of its channels (the previous version is kept)">Mono…</button>
+		<label>Threshold <input id="threshold" class="num" value="-60"> dB</label>
 		<i></i>
-		<label>Début <input id="start" class="num"> ms</label>
-		<label>Fin <input id="end" class="num"> ms</label>
+		<label title="Start and end stick to the visible grid: zoom in for a finer one. Hold Cmd while dragging for the opposite"><input type="checkbox" id="snap"> Snap to grid</label>
+		<i></i>
+		<label>Start <input id="start" class="num"> ms</label>
+		<label>End <input id="end" class="num"> ms</label>
 		<i></i>
 		<label>Fade in <input id="fadeIn" class="num"> ms</label>
 		<label>Fade out <input id="fadeOut" class="num"> ms</label>
 		<i></i>
-		<label><input type="checkbox" id="normalize"> Normaliser à</label>
+		<label><input type="checkbox" id="normalize"> Normalize to</label>
 		<label><input id="targetDb" class="num"> dB</label>
 		<span id="gainInfo"></span>
 		<span class="spacer"></span>
-		<button id="reset">Réinitialiser</button>
-		<button id="revert" title="Remet la version du fichier d'avant la dernière écriture">Version précédente</button>
-		<button id="apply" class="primary" title="Écrit le WAV (l'ancienne version est gardée) — Entrée">Appliquer au fichier</button>
+		<button id="reset">Reset</button>
+		<button id="revert" title="Restores the version of the file from before the last write">Previous version</button>
+		<button id="apply" class="primary" title="Writes the WAV (the previous version is kept) — Enter">Apply to file</button>
 	</div>
 </section>
 <dialog id="monoDialog">
 	<form method="dialog">
-		<p>Passer le fichier en mono : quel canal garder ?</p>
-		<button value="0">Canal gauche</button>
-		<button value="1">Canal droit</button>
-		<button value="">Annuler</button>
+		<p>Convert the file to mono: which channel should be kept?</p>
+		<button value="0">Left channel</button>
+		<button value="1">Right channel</button>
+		<button value="">Cancel</button>
 	</form>
 </dialog>
 <datalist id="samples"></datalist>

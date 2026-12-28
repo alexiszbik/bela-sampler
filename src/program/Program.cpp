@@ -93,7 +93,9 @@ void Program::addSlot(const ProgramSlotDesc& desc, const Sample* sample) {
 		desc.dispatch,
 		desc.dispatchGroup,
 		QuadDispatch{},
-		desc.notesToStop
+		desc.notesToStop,
+		desc.tempoAdapt,
+		desc.programTempo
 	});
 }
 
@@ -115,6 +117,8 @@ void Program::cloneSlotFrom(const Slot& source, int localMidiNote) {
 	cloned.dispatchGroup = source.dispatchGroup;
 	cloned.localDispatchState = QuadDispatch{};
 	cloned.notesToStop = source.notesToStop;
+	cloned.tempoAdapt = source.tempoAdapt;
+	cloned.programTempo = source.programTempo;
 	slots.push_back(cloned);
 }
 

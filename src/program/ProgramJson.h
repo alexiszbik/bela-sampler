@@ -20,6 +20,9 @@ enum class ProgramSlotPlayMode {
 	Granular
 };
 
+// BPM, for the programs that have no tempo. Same value in the web editor.
+constexpr float kDefaultProgramTempo = 120.f;
+
 struct ProgramSlotDesc {
 	int midiNote = 0;
 	std::string sample;
@@ -35,6 +38,8 @@ struct ProgramSlotDesc {
 	SlotDispatch dispatch = SlotDispatch::Front;
 	DispatchGroup dispatchGroup = DispatchGroup::None;
 	std::vector<int> notesToStop;
+	bool tempoAdapt = false;
+	float programTempo = kDefaultProgramTempo;
 	int refPc = -1;
 	int refMidiNote = 0;
 
@@ -81,6 +86,7 @@ private:
 	bool parsePan(float& pan);
 	bool parsePlayMode(ProgramSlotPlayMode& playMode);
 	bool parseReversed(bool& reversed);
+	bool parseBool(bool& value);
 	bool parseBus(MixBusIndex& bus);
 	bool parseDispatch(SlotDispatch& dispatch);
 	bool parseNotesToStop(std::vector<int>& notesToStop);
@@ -95,6 +101,7 @@ private:
 
 	std::string content;
 	const char* cursor = nullptr;
+	float programTempo = kDefaultProgramTempo;
 
 	static constexpr const char* kMidiNote = "midiNote";
 	static constexpr const char* kSample = "sample";
@@ -105,6 +112,8 @@ private:
 	static constexpr const char* kPlayMode = "playmode";
 	static constexpr const char* kGranularSpeed = "granularSpeed";
 	static constexpr const char* kReversed = "reversed";
+	static constexpr const char* kTempoAdapt = "tempoAdapt";
+	static constexpr const char* kTempo = "tempo";
 	static constexpr const char* kVolume = "volume";
 	static constexpr const char* kBus = "bus";
 	static constexpr const char* kDispatch = "dispatch";
