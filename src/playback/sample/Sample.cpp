@@ -1,7 +1,5 @@
 #include "Sample.h"
 
-#include <cmath>
-
 #if defined(SAMPLER_HEADLESS)
 #define DR_WAV_IMPLEMENTATION
 #include "dr_wav.h"
@@ -99,25 +97,26 @@ void Sample::tableRead(double index, float* buf, size_t bufSize, bool loop) cons
 		return;
 	}
 
-	const double p = index;
-	const double q = std::floor(p);
-	const double r = p - q;
+	// Floor without a library call: this runs for every sample of every voice
+	int currentIndex = static_cast<int>(index);
+	if(index < static_cast<double>(currentIndex)) {
+		--currentIndex;
+	}
+	const double r = index - static_cast<double>(currentIndex);
 
-	if(!loop && (q >= static_cast<double>(sampleLength) || q < 0.0)) {
+	if(!loop && (currentIndex >= static_cast<int>(sampleLength) || currentIndex < 0)) {
 		return;
 	}
 
-	int nextIndex = static_cast<int>(q) + 1;
+	int nextIndex = currentIndex + 1;
 	if(nextIndex >= static_cast<int>(sampleLength)) {
 		nextIndex = loop ? 0 : static_cast<int>(sampleLength) - 1;
 	} else if(nextIndex < 0) {
 		nextIndex = loop ? static_cast<int>(sampleLength) - 1 : 0;
 	}
 
-	const int currentIndex = static_cast<int>(q);
-
 	for(size_t channel = 0; channel < bufSize; channel++) {
-		const unsigned int srcChan = channel % channelCount;
+		const size_t srcChan = channel < channelCount ? channel : channel % channelCount;
 		const float sample0 = sampleData[srcChan][currentIndex];
 		const float sample1 = sampleData[srcChan][nextIndex];
 		buf[channel] += static_cast<float>((1.0 - r) * sample0 + r * sample1);

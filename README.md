@@ -10,6 +10,12 @@ Early-stage Bela Gem sampler. Loads WAV files from `samplesfolder/` and plays th
 
 Requires SSH access to the board (`root@bela.local` by default).
 
+If it crashes after a code change, delete the compiled files on the board and rebuild everything:
+
+```bash
+./scripts/deploy.sh --clean
+```
+
 In order to connect to Bela you can type :
 
 ```bash

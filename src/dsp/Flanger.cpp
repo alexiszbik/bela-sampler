@@ -16,6 +16,7 @@ void Flanger::init(int channelCountIn, double sampleRate) {
     lfo.setFrequency(0.5f);
 
     phaseOffsetRatio = 1.f/channelCount;
+    setMix(mix);
     reset();
 }
 
@@ -33,6 +34,10 @@ void Flanger::setFeedback(float feedbackIn) {
 
 void Flanger::setMix(float mixIn) {
     mix = clampf(mixIn, 0.f, 1.f);
+
+    const float halfpi = 1.57079633;
+    dryGain = std::cos(mix * halfpi);
+    wetGain = std::sin(mix * halfpi);
 }
 
 void Flanger::setCenterDelayMs(float centerDelayMsIn) {
@@ -72,10 +77,6 @@ float Flanger::process(float in, int channel) {
     delayLine.process(&sampleBuf, 1, channel, &delayMs, &feedback, true, false);
 
     const float wet = sampleBuf;
-    const float halfpi = 1.57079633;
-
-    const float dryW = std::cos(mix * halfpi);
-    const float wetW = std::sin(mix * halfpi);
-    return in * dryW - wet * wetW;
+    return in * dryGain - wet * wetGain;
     //return in * (1.f - mix) - wet * mix;
 }

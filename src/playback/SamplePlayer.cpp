@@ -1,5 +1,7 @@
 #include "SamplePlayer.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 
 static const double kGrainDurationSec = 0.08;
@@ -7,9 +9,23 @@ static const double kGrainDurationSec = 0.08;
 // The next grain can start a bit before or after its theoretical position, where it best continues the current one.
 // Otherwise the two grains partly cancel each other when they overlap. 10 ms on each side is a full period at 50 Hz.
 static const double kSearchRangeSec = 0.01;
-static const int kSearchCoarseStep = 4; // Samples between two positions of the first pass
-static const int kSearchFineCount = 2 * (kSearchCoarseStep - 1); // Second pass, around the best one
-static const double twoPi = 2.0 * M_PI;
+static const int kMinSearchStep = 4; // Samples between two points, and between two tested positions
+static const int kMaxPointAverage = 8; // Samples averaged in each point
+static const int kFillChunk = 16; // Points prepared at once
+static const float kInvalidScore = -1e9f;
+
+static const int kEnvelopeSize = 1024;
+
+static const std::array<float, kEnvelopeSize + 1>& hannTable() {
+	static const std::array<float, kEnvelopeSize + 1> table = [] {
+		std::array<float, kEnvelopeSize + 1> values;
+		for(int i = 0; i <= kEnvelopeSize; ++i) {
+			values[i] = static_cast<float>(0.5 * (1.0 - std::cos(2.0 * M_PI * i / kEnvelopeSize)));
+		}
+		return values;
+	}();
+	return table;
+}
 
 void SamplePlayer::accumulateGrainOutput(float* grainMix, size_t mixChannelCount, const float* voiceOut, float level) {
 	if(sampleChannelCount <= 1) {
@@ -27,6 +43,7 @@ void SamplePlayer::init(double inPlayingSampleRate) {
 	grainOutputLength = playingSampleRate * kGrainDurationSec;
 	grainPhaseIncrement = 1.0 / grainOutputLength;
 	grainHop = grainOutputLength * 0.5;
+	envelope = hannTable().data();
 	updateSrSpeed();
 }
 
@@ -96,6 +113,7 @@ void SamplePlayer::resetGranularState() {
 	hasStartedGrains = false;
 	searchIndex = 0;
 	searchCount = 0;
+	searchOffsetCount = 0;
 	for(Grain& grain : grains) {
 		grain.readPos = 0.0;
 		grain.phase = 1.0;
@@ -103,7 +121,10 @@ void SamplePlayer::resetGranularState() {
 }
 
 float SamplePlayer::hannEnvelope(double phase) const {
-	return static_cast<float>(0.5 * (1.0 - std::cos(twoPi * phase)));
+	const float position = static_cast<float>(phase) * static_cast<float>(kEnvelopeSize);
+	const int index = std::min(static_cast<int>(position), kEnvelopeSize - 1);
+	const float fraction = position - static_cast<float>(index);
+	return envelope[index] + fraction * (envelope[index + 1] - envelope[index]);
 }
 
 void SamplePlayer::wrapSampleIndex(double& index) const {
@@ -164,7 +185,7 @@ void SamplePlayer::spawnGrain(Grain& grain) {
 		searchStep();
 	}
 
-	grain.readPos = searchBest;
+	grain.readPos = findBestPosition();
 	wrapSampleIndex(grain.readPos);
 	grain.phase = 0.0;
 
@@ -183,26 +204,35 @@ float SamplePlayer::sampleAt(double index, unsigned int channel) const {
 	return position < sample->getLength() ? sample->getChannelSamples(channel)[position] : 0.f;
 }
 
-// Normalised correlation between the end of the current grain and a grain that would start at this position.
-float SamplePlayer::similarity(double candidate) const {
-	const double length = sample->getSampleLengthDouble();
-	const double last = candidate + searchStride * static_cast<double>(kSearchPoints - 1);
-	const bool isInside = candidate >= 0.0 && candidate < length && last >= 0.0 && last < length;
+// The search works on a light copy of the sample: mono, with one averaged point every searchStride samples.
+float SamplePlayer::searchPoint(double index) const {
+	const double direction = isReversed ? -1.0 : 1.0;
+	const int count = std::min(searchStride, kMaxPointAverage);
+	const double first = std::min(index, index + direction * (count - 1));
 
-	float product = 0.f;
-	float energy = 1e-9f;
-	for(unsigned int channel = 0; channel < sampleChannelCount; ++channel) {
-		const float* data = sample->getChannelSamples(channel);
-		const float* reference = searchReference[channel];
-		for(int i = 0; i < kSearchPoints; ++i) {
-			const double index = candidate + searchStride * static_cast<double>(i);
-			const float value = isInside ? data[static_cast<int>(index)] : sampleAt(index, channel);
-			product += value * reference[i];
-			energy += value * value;
+	float sum = 0.f;
+	if(first >= 0.0 && first + count <= sample->getSampleLengthDouble()) {
+		const int start = static_cast<int>(first);
+		for(unsigned int channel = 0; channel < sampleChannelCount; ++channel) {
+			const float* data = sample->getChannelSamples(channel) + start;
+			for(int i = 0; i < count; ++i) {
+				sum += data[i];
+			}
 		}
+		return sum;
 	}
 
-	return product / std::sqrt(energy);
+	for(unsigned int channel = 0; channel < sampleChannelCount; ++channel) {
+		for(int i = 0; i < count; ++i) {
+			sum += sampleAt(first + i, channel);
+		}
+	}
+	return sum;
+}
+
+double SamplePlayer::searchPosition(int offsetIndex) const {
+	const double direction = isReversed ? -1.0 : 1.0;
+	return sequentialPos + direction * static_cast<double>((offsetIndex - searchOffsetCount / 2) * searchStride);
 }
 
 void SamplePlayer::startSearch(const Grain& currentGrain) {
@@ -210,47 +240,124 @@ void SamplePlayer::startSearch(const Grain& currentGrain) {
 	const double overlap = grainHop * srSpeed * static_cast<double>(granularPitch);
 	const int range = static_cast<int>(kSearchRangeSec * srSpeed * playingSampleRate);
 
-	// Where the current grain will be when the next one starts
-	const double referencePos = currentGrain.readPos + direction * overlap;
-	searchStride = direction * overlap / static_cast<double>(kSearchPoints);
-	for(unsigned int channel = 0; channel < sampleChannelCount; ++channel) {
-		for(int i = 0; i < kSearchPoints; ++i) {
-			searchReference[channel][i] = sampleAt(referencePos + searchStride * static_cast<double>(i), channel);
-		}
-	}
-
-	searchBest = sequentialPos;
-	searchCoarseBest = sequentialPos;
-	searchBestScore = similarity(sequentialPos);
 	searchIndex = 0;
-	searchCount = isSequenceFinished() ? 0 : 2 * (range / kSearchCoarseStep) + kSearchFineCount;
-}
+	searchCount = 0;
+	searchOffsetCount = 0;
 
-void SamplePlayer::searchStep() {
-	const int coarseCount = searchCount - kSearchFineCount;
-	const bool isCoarse = searchIndex < coarseCount;
-	const int index = isCoarse ? searchIndex : searchIndex - coarseCount;
+	// Where the current grain will be when the next one starts
+	searchReferencePos = currentGrain.readPos + direction * overlap;
 
-	// 1, -1, 2, -2...
-	int offset = index / 2 + 1;
-	if(index % 2 == 1) {
-		offset = -offset;
-	}
-	const double candidate = isCoarse ? sequentialPos + offset * kSearchCoarseStep : searchCoarseBest + offset;
-	++searchIndex;
-
-	// Without a loop, a grain cannot start outside of the sample
-	if(!isLoop && (candidate < 0.0 || candidate >= sample->getSampleLengthDouble())) {
+	// Nothing to align at the end of the sample, or when the next grain already continues the current one
+	if(isSequenceFinished() || std::fabs(searchReferencePos - sequentialPos) < 0.01) {
 		return;
 	}
 
-	const float score = similarity(candidate);
-	if(score > searchBestScore) {
-		searchBestScore = score;
-		searchBest = candidate;
-		if(isCoarse) {
-			searchCoarseBest = candidate;
+	const int minStrideForOverlap = static_cast<int>(overlap / kMaxSearchPoints) + 1;
+	const int minStrideForRange = range / (kMaxSearchOffsets / 2) + 1;
+	searchStride = std::max(kMinSearchStep, std::max(minStrideForOverlap, minStrideForRange));
+	searchPointCount = std::max(1, static_cast<int>(overlap / searchStride));
+	searchOffsetCount = 2 * (range / searchStride) + 1;
+	searchFillCount = 2 * searchPointCount + searchOffsetCount;
+	searchCount = (searchFillCount + kFillChunk - 1) / kFillChunk + searchOffsetCount;
+}
+
+// Same duration for every step: prepare a few points, or test one position.
+void SamplePlayer::searchStep() {
+	const int offset = searchIndex - (searchCount - searchOffsetCount);
+
+	if(offset >= 0) {
+		searchScores[offset] = similarity(offset);
+	} else {
+		const double direction = isReversed ? -1.0 : 1.0;
+		const int begin = searchIndex * kFillChunk;
+		const int end = std::min(begin + kFillChunk, searchFillCount);
+		for(int i = begin; i < end; ++i) {
+			if(i < searchPointCount) {
+				searchReference[i] = searchPoint(searchReferencePos + direction * i * searchStride);
+			} else {
+				searchArea[i - searchPointCount] = searchPoint(searchPosition(i - searchPointCount));
+			}
 		}
+	}
+	++searchIndex;
+}
+
+// Normalised correlation between the end of the current grain and a grain that would start at this position.
+float SamplePlayer::similarity(int offsetIndex) const {
+	// Without a loop, a grain cannot start outside of the sample
+	const double position = searchPosition(offsetIndex);
+	if(!isLoop && (position < 0.0 || position >= sample->getSampleLengthDouble())) {
+		return kInvalidScore;
+	}
+
+	// Four sums at once, for the vector unit of the processor
+	const float* candidate = searchArea + offsetIndex;
+	float products[4] = {};
+	float energies[4] = {};
+	int i = 0;
+	for(; i + 4 <= searchPointCount; i += 4) {
+		for(int lane = 0; lane < 4; ++lane) {
+			const float value = candidate[i + lane];
+			products[lane] += value * searchReference[i + lane];
+			energies[lane] += value * value;
+		}
+	}
+	for(; i < searchPointCount; ++i) {
+		products[0] += candidate[i] * searchReference[i];
+		energies[0] += candidate[i] * candidate[i];
+	}
+
+	const float product = products[0] + products[1] + products[2] + products[3];
+	const float energy = energies[0] + energies[1] + energies[2] + energies[3];
+	return product / std::sqrt(energy + 1e-9f);
+}
+
+double SamplePlayer::findBestPosition() const {
+	if(searchOffsetCount == 0) {
+		return sequentialPos;
+	}
+
+	// From the center: the theoretical position wins when nothing is better, in a silence for example
+	const int center = searchOffsetCount / 2;
+	int best = center;
+	for(int distance = 1; distance <= center; ++distance) {
+		if(searchScores[center + distance] > searchScores[best]) {
+			best = center + distance;
+		}
+		if(searchScores[center - distance] > searchScores[best]) {
+			best = center - distance;
+		}
+	}
+
+	// The real maximum is between two tested positions: top of the parabola through the three best points
+	double shift = 0.0;
+	if(best > 0 && best < searchOffsetCount - 1) {
+		const float before = searchScores[best - 1];
+		const float after = searchScores[best + 1];
+		const float curve = before - 2.f * searchScores[best] + after;
+		if(before > kInvalidScore && after > kInvalidScore && curve < -1e-9f) {
+			shift = std::max(-0.5f, std::min(0.5f, 0.5f * (before - after) / curve));
+		}
+	}
+
+	const double direction = isReversed ? -1.0 : 1.0;
+	return searchPosition(best) + direction * shift * searchStride;
+}
+
+// Same result as Sample::tableRead, faster: the position is always inside of the sample here.
+void SamplePlayer::readGrain(double position, float* out) const {
+	const int length = static_cast<int>(sample->getLength());
+	const int index = std::min(static_cast<int>(position), length - 1);
+	const float fraction = static_cast<float>(position - static_cast<double>(index));
+
+	int nextIndex = index + 1;
+	if(nextIndex >= length) {
+		nextIndex = isLoop ? 0 : length - 1;
+	}
+
+	for(unsigned int channel = 0; channel < sampleChannelCount; ++channel) {
+		const float* data = sample->getChannelSamples(channel);
+		out[channel] = data[index] + fraction * (data[nextIndex] - data[index]);
 	}
 }
 
@@ -265,7 +372,7 @@ void SamplePlayer::processGrain(Grain& grain, float* grainMix, size_t mixChannel
 	}
 
 	float grainOut[2] = {0.f, 0.f};
-	sample->tableRead(grain.readPos, grainOut, mixChannelCount, isLoop);
+	readGrain(grain.readPos, grainOut);
 
 	const float env = hannEnvelope(grain.phase);
 	accumulateGrainOutput(grainMix, mixChannelCount, grainOut, env);

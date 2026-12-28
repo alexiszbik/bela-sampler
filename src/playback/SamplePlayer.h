@@ -33,7 +33,8 @@ public:
 	void setGranularPitch(float newPitch) { granularPitch = newPitch; }
 
 private:
-	static constexpr int kSearchPoints = 256; // Points compared for each position of the next grain
+	static constexpr int kMaxSearchPoints = 256; // Points compared for each position of the next grain
+	static constexpr int kMaxSearchOffsets = 512; // Positions tested for the next grain
 
 	void nextSamplesNormal(float* buf, size_t bufSize);
 	void nextSamplesGranular(float* buf, size_t bufSize);
@@ -44,7 +45,11 @@ private:
 	void startSearch(const Grain& currentGrain);
 	void searchStep();
 	float sampleAt(double index, unsigned int channel) const;
-	float similarity(double candidate) const;
+	float searchPoint(double index) const;
+	double searchPosition(int offsetIndex) const;
+	float similarity(int offsetIndex) const;
+	double findBestPosition() const;
+	void readGrain(double position, float* out) const;
 	void processGrain(Grain& grain, float* grainMix, size_t mixChannelCount, double grainReadSpeed);
 	void accumulateGrainOutput(float* grainMix, size_t mixChannelCount, const float* voiceOut, float level);
 	float hannEnvelope(double phase) const;
@@ -60,6 +65,7 @@ private:
 	double playingSampleRate = 44100.0;
 	double srSpeed = 1.0;
 
+	const float* envelope = nullptr;
 	double grainOutputLength = 0.0;
 	double grainPhaseIncrement = 0.0;
 	double grainHop = 0.0;
@@ -73,11 +79,14 @@ private:
 	// Search of the start of the next grain, spread over the current one.
 	int searchIndex = 0;
 	int searchCount = 0;
-	float searchReference[2][kSearchPoints] = {};
-	double searchStride = 1.0;
-	double searchCoarseBest = 0.0;
-	double searchBest = 0.0;
-	float searchBestScore = 0.f;
+	int searchFillCount = 0;
+	int searchOffsetCount = 0;
+	int searchPointCount = 0;
+	int searchStride = 1;
+	double searchReferencePos = 0.0;
+	float searchReference[kMaxSearchPoints] = {};
+	float searchArea[kMaxSearchPoints + kMaxSearchOffsets + 1] = {};
+	float searchScores[kMaxSearchOffsets + 1] = {};
 
 	float speed = 1.f;
 	float granularSpeed = 1.f;

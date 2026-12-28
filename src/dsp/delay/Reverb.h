@@ -16,6 +16,11 @@ public:
 private:
     Buffer feedbackBuf = 0.2;
 
+    // powf is slow: the feedback is only computed when the time or the size changes
+    float feedbackReverbTime = -1.f;
+    float feedbackLineLength = -1.f;
+    float targetFeedback = 0.f;
+
     Buffer inBuf[2];
     Buffer chanOutBuf[delayGroupCount];
     Buffer rewriteBuf[delayGroupCount];
@@ -34,7 +39,12 @@ private:
 
     void processFeedbackBuf(float reverbInSeconds, size_t n) {
         reverbInSeconds = fmaxf(reverbInSeconds, 0.6f);
-        float targetFeedback = computeFeedback(reverbInSeconds, lines.at(3)->timeRef) / 2.0f;
+        const float lineLength = lines.at(3)->timeRef;
+        if (reverbInSeconds != feedbackReverbTime || lineLength != feedbackLineLength) {
+            feedbackReverbTime = reverbInSeconds;
+            feedbackLineLength = lineLength;
+            targetFeedback = computeFeedback(reverbInSeconds, lineLength) / 2.0f;
+        }
         BufferMath::fill(feedbackBuf, targetFeedback, n);
     }
 
