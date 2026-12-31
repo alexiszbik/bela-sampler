@@ -57,6 +57,17 @@
       ]
     },
     {
+      "midiNote": 41,
+      "layers": [
+        {
+          "sample": "friendship/fb_traphat.wav",
+          "mode": "mono",
+          "volume": -6.0,
+          "bus": "hats"
+        }
+      ]
+    },
+    {
       "midiNote": 42,
       "layers": [
         {
